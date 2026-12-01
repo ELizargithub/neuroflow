@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dawn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroFlow — когнитивная ОС</title>
+  <meta name="description" content="NeuroFlow — приложение для самонаблюдения и работы мозга: сон и личная кривая энергии (модель Борбели), нейро-телеметрия, Blackout Pomodoro, Neuro-Notebook, техника Фейнмана, карты знаний, привычки и голосовой дневник.">
+  <meta name="theme-color" content="#030816">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+
+  <!-- Ранняя установка темы (без «вспышки» неправильных цветов) -->
+  <script>
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('neuroflow.state.v1') || '{}');
+        var t = s.theme && s.theme.resolved;
+        if (!t) { var h = new Date().getHours(); t = (h >= 5 && h < 11) ? 'dawn' : (h >= 11 && h < 20 ? 'day' : 'night'); }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- TailwindCSS (Play CDN) + конфиг: цвета берутся из CSS-переменных темы -->
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            accent: 'rgb(var(--nf-accent) / <alpha-value>)',
+            accent2: 'rgb(var(--nf-accent2) / <alpha-value>)',
+            ink: 'rgb(var(--nf-ink) / <alpha-value>)',
+            muted: 'rgb(var(--nf-muted) / <alpha-value>)',
+            base: 'rgb(var(--nf-bg0) / <alpha-value>)',
+            surface: 'rgb(var(--nf-bg1) / <alpha-value>)',
+            raised: 'rgb(var(--nf-bg2) / <alpha-value>)',
+            good: 'rgb(var(--nf-good) / <alpha-value>)',
+            warn: 'rgb(var(--nf-warn) / <alpha-value>)',
+            bad: 'rgb(var(--nf-bad) / <alpha-value>)'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Unbounded', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+
+  <link rel="stylesheet" href="css/neuroflow.css">
+</head>
+
+<body class="nf-body">
+  <!-- ===================== SVG-спрайт иконок ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M10 16h4"/><path d="M12 14v4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2.5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-lifebuoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M19.44 7.85c-.05.32.06.65.29.88l1.57 1.57c.47.47.7 1.09.7 1.7s-.23 1.23-.7 1.7l-1.61 1.61a.98.98 0 0 1-.84.28c-.47-.07-.8-.48-.97-.93a2.5 2.5 0 1 0-3.21 3.21c.45.17.86.5.93.97a.98.98 0 0 1-.28.84l-1.61 1.61a2.4 2.4 0 0 1-1.7.7 2.4 2.4 0 0 1-1.7-.7l-1.57-1.57a1.03 1.03 0 0 0-.88-.29c-.49.07-.84.5-1.02.97a2.5 2.5 0 1 1-3.24-3.24c.46-.18.9-.53.97-1.02a1.03 1.03 0 0 0-.29-.88l-1.57-1.57A2.4 2.4 0 0 1 2 12c0-.62.24-1.23.7-1.7L4.23 8.77c.24-.24.58-.35.92-.3.51.08.88.53 1.07 1.01a2.5 2.5 0 1 0 3.26-3.26c-.48-.19-.93-.56-1.01-1.07-.05-.34.06-.68.3-.92L10.3 2.7A2.4 2.4 0 0 1 12 2c.62 0 1.23.24 1.7.7l1.57 1.57c.23.23.56.34.88.29.49-.07.84-.5 1.02-.97a2.5 2.5 0 1 1 3.24 3.24c-.46.18-.9.53-.97 1.02Z"/></symbol>
+  </svg>
+
+  <canvas id="neural-bg" aria-hidden="true"></canvas>
+
+  <!-- ===================== Загрузчик ===================== -->
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot-inner">
+      <div class="boot-orb"></div>
+      <div class="font-display text-2xl font-bold mb-2">NeuroFlow</div>
+      <div class="boot-text" id="boot-text">Калибровка нейроинтерфейса…</div>
+    </div>
+  </div>
+
+  <div id="app" class="relative z-10 flex min-h-screen">
+    <!-- ===================== Сайдбар ===================== -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-[264px] shrink-0 h-screen sticky top-0 px-5 py-6 gap-7 border-r border-ink/5 bg-base/40 backdrop-blur-xl">
+      <button class="flex items-center gap-3 text-left" data-nav="dashboard" aria-label="На главную">
+        <span class="logo-orb">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <defs>
+              <radialGradient id="lg-soma" cx="40%" cy="35%" r="70%"><stop offset="0%" style="stop-color: rgb(var(--nf-ink))"/><stop offset="55%" style="stop-color: rgb(var(--nf-accent))"/><stop offset="100%" style="stop-color: rgb(var(--nf-accent2))"/></radialGradient>
+            </defs>
+            <g fill="none" style="stroke: rgb(var(--nf-accent))" stroke-width="1.7" stroke-linecap="round">
+              <path d="M20 20 L9 9 M9 9 L4 10 M9 9 L8 4"/><path d="M20 20 L32 9 M32 9 L36 6 M32 9 L36 13"/>
+              <path d="M20 20 L10 32 M10 32 L5 33"/><path d="M20 20 L31 31 M31 31 L35 36 M31 31 L36 28"/>
+            </g>
+            <path class="logo-spark" d="M20 20 L32 9 L36 6" fill="none" style="stroke: rgb(var(--nf-ink))" stroke-width="2" stroke-linecap="round"/>
+            <circle class="logo-soma" cx="20" cy="20" r="6" fill="url(#lg-soma)"/>
+          </svg>
+        </span>
+        <span>
+          <span class="block font-display text-lg font-bold tracking-tight leading-none">NeuroFlow</span>
+          <span class="block text-[11px] text-muted mt-1">Cognitive OS · v1.0</span>
+        </span>
+      </button>
+
+      <nav class="flex flex-col gap-1" aria-label="Модули">
+        <div class="eyebrow px-3 mb-1">Командный центр</div>
+        <button class="nav-btn" data-nav="dashboard"><svg class="ico"><use href="#i-grid"/></svg>Пульт</button>
+        <div class="eyebrow px-3 mt-4 mb-1">Модули</div>
+        <button class="nav-btn" data-nav="bio"><svg class="ico"><use href="#i-activity"/></svg>Сон и энергия<span class="nav-num">01</span></button>
+        <button class="nav-btn" data-nav="telemetry"><svg class="ico"><use href="#i-zap"/></svg>Нейро-телеметрия<span class="nav-num">02</span></button>
+        <button class="nav-btn" data-nav="focus"><svg class="ico"><use href="#i-timer"/></svg>Фокус и нейро-аудио<span class="nav-num">03</span></button>
+        <button class="nav-btn" data-nav="notebook"><svg class="ico"><use href="#i-book"/></svg>Neuro-Notebook<span class="nav-num">04</span></button>
+        <button class="nav-btn" data-nav="feynman"><svg class="ico"><use href="#i-bulb"/></svg>Тренажёр Фейнмана<span class="nav-num">05</span></button>
+        <button class="nav-btn" data-nav="mindmap"><svg class="ico"><use href="#i-network"/></svg>Neuro Mind Maps<span class="nav-num">06</span></button>
+        <button class="nav-btn" data-nav="recovery"><svg class="ico"><use href="#i-wind"/></svg>Восстановление<span class="nav-num">07</span></button>
+        <button class="nav-btn" data-nav="habits"><svg class="ico"><use href="#i-calendar-check"/></svg>Лаборатория привычек<span class="nav-num">08</span></button>
+        <button class="nav-btn" data-nav="journal"><svg class="ico"><use href="#i-mic"/></svg>Голосовой дневник<span class="nav-num">09</span></button>
+        <button class="nav-btn" data-nav="games"><svg class="ico"><use href="#i-puzzle"/></svg>Тренажёр мозга<span class="nav-num">10</span></button>
+      </nav>
+
+      <div class="mt-auto space-y-3">
+        <div class="rounded-2xl p-3 bg-ink/5 border border-ink/10">
+          <div class="eyebrow mb-2">Циркадный режим UI</div>
+          <div class="seg w-full" id="side-theme" role="group" aria-label="Цветовая температура">
+            <button data-mode="auto" aria-pressed="true" title="Авто по биоритму">Авто</button>
+            <button data-mode="dawn" aria-pressed="false" title="Утро · 480 нм"><svg class="ico"><use href="#i-sunrise"/></svg></button>
+            <button data-mode="day" aria-pressed="false" title="День"><svg class="ico"><use href="#i-sun"/></svg></button>
+            <button data-mode="night" aria-pressed="false" title="Bio-Night"><svg class="ico"><use href="#i-moon"/></svg></button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-muted px-1">
+          <span class="dot" id="side-backend-dot" style="background: rgb(var(--nf-muted))"></span>
+          <span id="side-backend">Автономный режим (браузер)</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- ===================== HUD ===================== -->
+      <header id="hud" class="sticky top-0 z-40 border-b border-ink/5 bg-base/60 backdrop-blur-xl">
+        <div class="flex items-center gap-2 sm:gap-3 px-4 lg:px-8 h-16">
+          <button class="lg:hidden flex items-center gap-2" data-nav="dashboard" aria-label="На главную">
+            <span class="logo-orb !w-9 !h-9 !rounded-xl"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" style="stroke: rgb(var(--nf-accent))" stroke-width="2" stroke-linecap="round"><path d="M20 20 L9 9 M20 20 L32 9 M20 20 L10 32 M20 20 L31 31"/></g><circle class="logo-soma" cx="20" cy="20" r="6.5" style="fill: rgb(var(--nf-accent))"/></svg></span>
+            <span class="font-display font-bold hidden sm:inline">NeuroFlow</span>
+          </button>
+          <div class="hidden md:flex items-center gap-3">
+            <span id="hud-clock" class="metric text-xl font-semibold">--:--</span>
+            <span id="hud-phase" class="chip chip-accent">—</span>
+          </div>
+          <div class="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <button class="hud-chip" data-nav="bio" title="Энергия сейчас (модель Борбели)"><svg class="ico"><use href="#i-activity"/></svg><span class="metric" id="hud-energy">--</span><span class="text-muted font-normal">%</span></button>
+            <button class="hud-chip hidden sm:inline-flex" data-nav="telemetry" title="Индекс усталости"><svg class="ico"><use href="#i-eye"/></svg><span class="metric" id="hud-fatigue">--</span></button>
+            <span class="hud-chip hidden sm:inline-flex" title="Дней подряд с практикой"><svg class="ico"><use href="#i-flame"/></svg><span class="metric" id="hud-streak">0</span></span>
+            <button id="btn-notif" class="icon-btn relative" aria-label="Уведомления"><svg class="ico"><use href="#i-bell"/></svg><span id="notif-dot" class="notif-dot hidden"></span></button>
+            <button id="btn-blackout" class="btn btn-blackout btn-sm h-9" title="BLACKOUT MODE (Alt+B)"><svg class="ico"><use href="#i-power"/></svg><span class="hidden xl:inline">BLACKOUT</span></button>
+          </div>
+        </div>
+        <nav id="nav-mobile" class="lg:hidden flex gap-1.5 overflow-x-auto px-4 pb-3 no-scrollbar" aria-label="Модули">
+          <button class="nav-pill" data-nav="dashboard">Пульт</button>
+          <button class="nav-pill" data-nav="bio">01 Сон</button>
+          <button class="nav-pill" data-nav="telemetry">02 Телеметрия</button>
+          <button class="nav-pill" data-nav="focus">03 Фокус</button>
+          <button class="nav-pill" data-nav="notebook">04 Notebook</button>
+          <button class="nav-pill" data-nav="feynman">05 Фейнман</button>
+          <button class="nav-pill" data-nav="mindmap">06 Mind Maps</button>
+          <button class="nav-pill" data-nav="recovery">07 Восстановление</button>
+          <button class="nav-pill" data-nav="habits">08 Привычки</button>
+          <button class="nav-pill" data-nav="journal">09 Дневник</button>
+          <button class="nav-pill" data-nav="games">10 Тренажёр</button>
+        </nav>
+      </header>
+
+      <main id="views" class="flex-1 px-4 py-6 lg:px-8 lg:py-8">
+
+        <!-- ================================================================
+             ПУЛЬТ (Командный центр)
+             ================================================================ -->
+        <section class="view" data-view="dashboard" id="view-dashboard">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card hero xl:col-span-8">
+              <div class="relative">
+                <div class="eyebrow" id="dash-date">—</div>
+                <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold mt-2 leading-tight"><span id="dash-greeting">Добро пожаловать</span><span class="text-accent">.</span></h1>
+                <p class="text-muted mt-3 max-w-2xl leading-relaxed" id="dash-phase-text">Загружаю модель биоритмов…</p>
+                <div class="flex flex-wrap gap-2 mt-5" id="dash-actions"></div>
+                <div class="mt-6 h-[190px]"><canvas id="dash-chart" aria-label="Кривая энергии на сегодня"></canvas></div>
+              </div>
+            </div>
+
+            <div class="card xl:col-span-4 flex flex-col items-center">
+              <div class="card-head w-full"><span class="eyebrow">Когнитивный ресурс сейчас</span><span id="dash-phase-chip" class="chip chip-accent">—</span></div>
+              <div class="gauge-wrap">
+                <svg viewBox="0 0 220 220" aria-hidden="true">
+                  <defs><linearGradient id="g-dash" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" style="stop-color: rgb(var(--nf-accent))"/><stop offset="100%" style="stop-color: rgb(var(--nf-accent2))"/></linearGradient></defs>
+                  <circle class="ring-track" cx="110" cy="110" r="92" stroke-width="16"/>
+                  <circle id="dash-gauge" class="ring-prog" cx="110" cy="110" r="92" stroke-width="16" stroke="url(#g-dash)"/>
+                </svg>
+                <div class="gauge-center">
+                  <div id="dash-energy" class="metric text-5xl font-bold glow-text">--</div>
+                  <div class="text-muted text-xs mt-1">% энергии</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 w-full mt-4 text-center">
+                <div class="mini-stat"><div class="mini-label">Усталость</div><div id="dash-fatigue" class="metric font-bold">--</div></div>
+                <div class="mini-stat"><div class="mini-label">Давление сна</div><div id="dash-s" class="metric font-bold">--</div></div>
+                <div class="mini-stat"><div class="mini-label">Кофеин</div><div id="dash-caf" class="metric font-bold">--</div></div>
+              </div>
+            </div>
+
+            <div class="card xl:col-span-4">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-target"/></svg>Как вы сейчас?</div><button class="btn btn-sm btn-ghost" data-nav="bio">Сон и энергия<svg class="ico"><use href="#i-chevron"/></svg></button></div>
+              <div class="checkin-row" id="dash-checkin"></div>
+              <p class="text-xs text-muted mt-4 leading-relaxed" id="dash-personal">—</p>
+              <div class="eyebrow mt-5 mb-2">Дальше сегодня</div>
+              <div id="dash-next" class="space-y-2"></div>
+            </div>
+
+            <div class="card xl:col-span-4">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-moon"/></svg>Сонная консолидация</div><span class="chip" id="dash-cards-due">0 карточек</span></div>
+              <div class="sleep-panel" id="dash-sleep-panel">
+                <div class="eyebrow">Пред-сонное повторение</div>
+                <div class="flex items-baseline gap-3 mt-1"><div id="dash-review-time" class="metric text-3xl font-bold">--:--</div><div id="dash-review-countdown" class="text-sm text-muted">—</div></div>
+                <p class="text-xs text-muted mt-2 leading-relaxed">За 45 мин до сна: свежие следы памяти «проигрываются» гиппокампом в медленном сне и переносятся в кору.</p>
+              </div>
+              <div class="flex gap-2 mt-4">
+                <button class="btn btn-sm btn-primary" id="dash-review-btn"><svg class="ico"><use href="#i-layers"/></svg>Карточки</button>
+                <button class="btn btn-sm" data-nav="notebook"><svg class="ico"><use href="#i-book"/></svg>Neuro-Notebook</button>
+              </div>
+            </div>
+
+            <div class="card xl:col-span-4">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-trophy"/></svg>Достижения</div><span class="chip" title="Дней подряд с практикой"><svg class="ico"><use href="#i-flame"/></svg><span id="dash-streak">0</span> дн. подряд</span></div>
+              <div class="flex items-baseline gap-2"><div id="dash-ach-count" class="metric text-4xl font-bold">0</div><div class="text-sm text-muted" id="dash-ach-total">из 0 открыто</div></div>
+              <div class="progress mt-3"><span id="dash-ach-bar"></span></div>
+              <div class="eyebrow mt-5 mb-2">Последние</div>
+              <div id="dash-badges" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="card xl:col-span-6" style="--hc: var(--nf-h8)">
+              <div class="card-head"><div class="card-title"><svg class="ico" style="color: rgb(var(--nf-h8))"><use href="#i-calendar-check"/></svg>Привычки сегодня</div><button class="btn btn-sm btn-ghost" data-nav="habits">Все<svg class="ico"><use href="#i-chevron"/></svg></button></div>
+              <div id="dash-habits" class="space-y-2"></div>
+            </div>
+
+            <div class="card xl:col-span-6" style="--hc: var(--nf-h10)">
+              <div class="card-head"><div class="card-title"><svg class="ico" style="color: rgb(var(--nf-h10))"><use href="#i-mic"/></svg>Голосовой нейро-дневник</div><button class="btn btn-sm btn-ghost" data-nav="journal">Архив<svg class="ico"><use href="#i-chevron"/></svg></button></div>
+              <div class="flex items-center gap-5">
+                <button class="mic-btn !w-20 !h-20 shrink-0" id="dash-mic" aria-label="Записать голосом"><svg class="ico !w-8 !h-8"><use href="#i-mic"/></svg></button>
+                <div class="flex-1 min-w-0" id="dash-journal-last"></div>
+              </div>
+              <div class="flex items-center gap-1.5 mt-4 flex-wrap" id="dash-journal-week"></div>
+            </div>
+
+            <div class="card xl:col-span-12">
+              <div class="card-head">
+                <div><div class="card-title"><svg class="ico"><use href="#i-puzzle"/></svg>Тренажёр мозга</div><div class="text-xs text-muted mt-1" id="dash-games-sub">—</div></div>
+                <button class="btn btn-sm btn-primary" id="dash-games-start"><svg class="ico"><use href="#i-play"/></svg><span>Начать</span></button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="dash-games"></div>
+            </div>
+
+            <div class="card xl:col-span-12" style="--hc: var(--nf-accent)">
+              <div class="card-head">
+                <div><div class="card-title"><svg class="ico"><use href="#i-activity"/></svg>Нейро-активность за год</div><div class="text-xs text-muted mt-1">Фокус, дыхание, карточки, PVT, тренажёр, дневник и привычки — каждый день тренировки мозга.</div></div>
+                <span class="chip" id="dash-activity-sum">—</span>
+              </div>
+              <div class="heat-wrap" id="dash-activity"></div>
+            </div>
+
+            <div class="card xl:col-span-12">
+              <div class="flex flex-col lg:flex-row lg:items-center gap-4 mb-5">
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  <span class="chip chip-accent shrink-0"><svg class="ico"><use href="#i-sparkles"/></svg>Нейро-факт</span>
+                  <p id="dash-fact" class="fact text-sm leading-relaxed">—</p>
+                </div>
+              </div>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3" id="dash-modules"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             01 · СОН И ЭНЕРГИЯ
+             ================================================================ -->
+        <section class="view hidden" data-view="bio" id="view-bio">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 01 · Двухпроцессная модель Борбели</div>
+              <h2 class="view-title">Сон и <span class="text-gradient">энергия</span></h2>
+              <p class="view-sub">Ваш график сна, дневной сон и кофеин превращаются в кривую энергии на сегодня. Отмечайте, как вы себя чувствуете, — модель подстроится под ваш ритм, а не под среднего человека.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-8">
+              <div class="card-head">
+                <div>
+                  <div class="card-title"><svg class="ico"><use href="#i-activity"/></svg>Кривая энергии на сегодня</div>
+                  <div class="text-xs text-muted mt-1" id="bio-chart-sub">—</div>
+                </div>
+                <div class="flex gap-1.5 flex-wrap" id="bio-legend">
+                  <button class="legend-btn" data-ds="0" aria-pressed="true"><span class="legend-swatch" style="background: rgb(var(--nf-accent))"></span>Энергия</button>
+                  <button class="legend-btn" data-ds="1" aria-pressed="true"><span class="legend-swatch" style="background: rgb(var(--nf-warn))"></span>Без кофеина</button>
+                  <button class="legend-btn" data-ds="2" aria-pressed="false"><span class="legend-swatch" style="background: rgb(var(--nf-accent2))"></span>Давление сна</button>
+                  <button class="legend-btn" data-ds="checkins" aria-pressed="true"><span class="legend-swatch" style="background: rgb(var(--nf-c3))"></span>Мои отметки</button>
+                </div>
+              </div>
+              <div class="relative h-[320px]"><canvas id="bio-chart" role="img" aria-label="Кривая энергии на сегодня с учётом сна, кофеина и ваших отметок"></canvas></div>
+              <div class="grid sm:grid-cols-2 2xl:grid-cols-4 gap-2 mt-4" id="bio-windows"></div>
+            </div>
+
+            <div class="card xl:col-span-4">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-target"/></svg>Как вы сейчас?</div><span class="chip" id="bio-checkin-count">0 отметок</span></div>
+              <div class="checkin-row" id="bio-checkin"></div>
+              <p class="text-xs text-muted mt-4 leading-relaxed" id="bio-personal">—</p>
+              <div class="flex flex-wrap gap-1.5 mt-3" id="bio-checkins-today"></div>
+              <p class="text-[11px] text-muted mt-4 leading-relaxed">Модель знает только средние закономерности. Ваши отметки и тесты реакции (PVT в телеметрии и «Реакция и стоп» в тренажёре мозга) показывают, когда пик именно у вас: после 8 наблюдений за два дня и больше модель сдвигает кривую под ваш ритм.</p>
+              <button class="btn btn-sm btn-ghost mt-2 hidden" id="bio-checkins-clear"><svg class="ico"><use href="#i-trash"/></svg>Очистить отметки</button>
+            </div>
+
+            <div class="card xl:col-span-6">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-moon"/></svg>Мой сон</div><span class="chip" id="bio-chrono-chip">—</span></div>
+              <div class="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center text-sm">
+                <span></span><span class="text-xs text-muted">Отбой</span><span class="text-xs text-muted">Подъём</span><span></span>
+                <span class="font-semibold">Будни</span>
+                <input type="time" class="nf-input !py-2" id="bio-week-bed" step="300" aria-label="Отбой в будни">
+                <input type="time" class="nf-input !py-2" id="bio-week-wake" step="300" aria-label="Подъём в будни">
+                <span class="metric text-xs text-muted" id="bio-week-len">—</span>
+                <span class="font-semibold">Выходные</span>
+                <input type="time" class="nf-input !py-2" id="bio-free-bed" step="300" aria-label="Отбой в выходные">
+                <input type="time" class="nf-input !py-2" id="bio-free-wake" step="300" aria-label="Подъём в выходные">
+                <span class="metric text-xs text-muted" id="bio-free-len">—</span>
+              </div>
+              <div class="mt-4">
+                <div class="text-xs text-muted mb-1.5">Выходные дни</div>
+                <div class="flex flex-wrap gap-1.5" id="bio-free-days"></div>
+              </div>
+              <div class="mt-4">
+                <div class="text-xs text-muted mb-1.5">Сегодня</div>
+                <div class="seg" id="bio-today-type"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-5" id="bio-sleep-stats"></div>
+            </div>
+
+            <div class="card xl:col-span-6">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-coffee"/></svg>Сегодня: кофеин и дневной сон</div></div>
+              <div class="flex flex-wrap items-end gap-3">
+                <div><label class="nf-label" for="bio-drink-time">Время</label><input type="time" class="nf-input !py-2 !w-32" id="bio-drink-time" step="300"></div>
+                <p class="text-xs text-muted pb-2 flex-1 min-w-[160px]">Нажмите на напиток — он добавится на это время.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 mt-3" id="bio-drink-btns"></div>
+              <div class="flex items-center gap-2 mt-3">
+                <input type="number" class="nf-input !py-2 !w-28" id="bio-drink-mg" min="1" max="1000" step="5" value="100" aria-label="Кофеин в своём напитке, мг">
+                <span class="text-sm text-muted">мг</span>
+                <button class="btn btn-sm" id="bio-drink-custom"><svg class="ico"><use href="#i-plus"/></svg>Свой напиток</button>
+              </div>
+              <div class="space-y-2 mt-4" id="bio-drinks"></div>
+              <div class="text-xs text-muted mt-3 leading-relaxed" id="bio-caf-stats"></div>
+
+              <div class="border-t border-ink/10 mt-5 pt-4">
+                <div class="font-semibold text-sm mb-2">Дневной сон</div>
+                <div class="flex flex-wrap items-end gap-3">
+                  <div><label class="nf-label" for="bio-nap-time">Начало</label><input type="time" class="nf-input !py-2 !w-32" id="bio-nap-time" step="300"></div>
+                  <div><label class="nf-label" for="bio-nap-dur">Длительность</label><select class="nf-select !py-2 !w-32" id="bio-nap-dur"></select></div>
+                  <button class="btn btn-sm" id="bio-nap-add"><svg class="ico"><use href="#i-plus"/></svg>Добавить</button>
+                </div>
+                <div class="space-y-2 mt-3" id="bio-naps"></div>
+                <p class="text-[11px] text-muted mt-2 leading-relaxed">10–20 минут бодрят почти сразу; после 30 минут и дольше сначала приходит инерция сна (Brooks &amp; Lack, 2006).</p>
+              </div>
+            </div>
+
+            <div class="xl:col-span-12">
+              <details class="science">
+                <summary><svg class="ico text-accent"><use href="#i-info"/></svg>Как устроена модель: формулы, параметры и источники</summary>
+                <div class="science-body grid lg:grid-cols-2 gap-6">
+                  <div class="space-y-3">
+                    <p><b>Давление сна (Process S)</b> — накопление аденозина и других «факторов сна». Пока вы не спите, оно растёт к пределу, во сне экспоненциально спадает. Утреннее значение считается по вашему графику: вчерашний день, затем прошлая ночь.</p>
+                    <div class="formula">S(t) = 1 − (1 − S₀)·e^(−t/18,2 ч) · во сне S(t) = S_отбой·e^(−t/4,2 ч)</div>
+                    <p><b>Суточный ритм (Process C)</b> — сигнал внутренних часов: 24-часовая волна с пиком около 16:48 плюс 12-часовая, которая даёт послеобеденный спад. Фазу ψ задаёт ваш хронотип — середина сна в выходные с поправкой на «отсыпание» (MCTQ) — и личная поправка по вашим отметкам.</p>
+                    <div class="formula">C(t) = cos(2π(t − 16,8 − ψ)/24) + 0,45·cos(2π(t − 9,5 − ψ)/12)</div>
+                    <p><b>Энергия</b> = 0,4·C − S + W + K − D. W — инерция после пробуждения и дневного сна, K — маскировка давления сна кофеином (все напитки складываются, период полувыведения 5 ч), D — штраф за недосып прошлой ночью.</p>
+                    <p><b>Социальный джетлаг</b> — разница середины сна в выходные и в будни. Чем она больше, тем сильнее график расходится с внутренними часами (Wittmann et al., 2006).</p>
+                    <p><b>Личная подстройка.</b> К каждой отметке сохраняется прогноз модели без суточного ритма. Модель перебирает сдвиг ритма от −2 до +2 часов и выбирает тот, при котором кривая лучше совпадает с вашими отметками и скоростью реакции. Мера совпадения — коэффициент корреляции Пирсона r: 1 — полное совпадение, 0 — никакой связи. Сдвиг принимается, только если он заметно улучшает совпадение.</p>
+                    <p class="text-muted text-xs">Модель образовательная: она показывает закономерности — утренний разгон, пик, спад после обеда, вечерний подъём — и не является медицинским прибором. Коэффициенты 0,4, 0,18, 120 мг и 0,035 за час недосыпа подобраны вручную.</p>
+                  </div>
+                  <div>
+                    <div class="eyebrow mb-2">Источники</div>
+                    <ul class="ref-list">
+                      <li>Borbély A. A. (1982). A two process model of sleep regulation. <i>Human Neurobiology</i>, 1, 195–204.</li>
+                      <li>Daan S., Beersma D. G. M., Borbély A. A. (1984). Timing of human sleep: recovery process gated by a circadian pacemaker. <i>Am J Physiol</i>, 246, R161–R178.</li>
+                      <li>Åkerstedt T., Folkard S. (1997). The three-process model of alertness and its extension to performance, sleep latency, and sleep length. <i>Chronobiology International</i>, 14(2).</li>
+                      <li>Roenneberg T., Wirz-Justice A., Merrow M. (2003). Life between clocks: daily temporal patterns of human chronotypes. <i>J Biol Rhythms</i>, 18(1).</li>
+                      <li>Wittmann M., Dinich J., Merrow M., Roenneberg T. (2006). Social jetlag: misalignment of biological and social time. <i>Chronobiology International</i>, 23.</li>
+                      <li>Van Dongen H. P. A. et al. (2003). The cumulative cost of additional wakefulness. <i>Sleep</i>, 26(2), 117–126.</li>
+                      <li>Brooks A., Lack L. (2006). A brief afternoon nap following nocturnal sleep restriction: which nap duration is most recuperative? <i>Sleep</i>, 29(6).</li>
+                      <li>Drake C. et al. (2013). Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. <i>J Clin Sleep Med</i>, 9(11).</li>
+                      <li>Basner M., Dinges D. F. (2011). Maximizing sensitivity of the Psychomotor Vigilance Test (PVT) to sleep loss. <i>Sleep</i>, 34(5).</li>
+                    </ul>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             02 · НЕЙРО-ТЕЛЕМЕТРИЯ
+             ================================================================ -->
+        <section class="view hidden" data-view="telemetry" id="view-telemetry">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 02 · Бесконтактная диагностика</div>
+              <h2 class="view-title">Нейро-телеметрия <span class="text-gradient">без гаджетов</span></h2>
+              <p class="view-sub">Усталость видна по поведению: скорость психомоторной реакции (PVT — «золотой стандарт» исследований недосыпа) и микродинамика печати — время удержания клавиш, паузы, доля исправлений.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-7">
+              <div class="card-head">
+                <div>
+                  <div class="card-title"><svg class="ico"><use href="#i-target"/></svg>Mini-PVT: тест бдительности</div>
+                  <div class="text-xs text-muted mt-1">Кликните по арене (или нажмите <span class="kbd">Пробел</span>) сразу, как вспыхнет круг. Не нажимайте заранее.</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select class="nf-select !w-auto !py-2 text-sm" id="pvt-trials" aria-label="Число проб">
+                    <option value="10">10 проб · ~40 с</option><option value="15">15 проб · ~1 мин</option><option value="25">25 проб · ~1,5 мин</option>
+                  </select>
+                  <button class="btn btn-primary" id="pvt-start"><svg class="ico"><use href="#i-play"/></svg>Старт</button>
+                </div>
+              </div>
+              <div class="pvt-arena" id="pvt-arena" tabindex="0" role="button" aria-label="Арена теста PVT">
+                <div class="pvt-stim"></div>
+                <div class="pvt-counter hidden" id="pvt-counter">0</div>
+                <div class="pvt-msg" id="pvt-msg">
+                  <div class="font-display text-xl font-bold">Готовы проверить префронтальную бдительность?</div>
+                  <div class="text-sm text-muted mt-2">Нажмите «Старт». Вспышки появляются через случайные интервалы 1,5–4,5 с.</div>
+                </div>
+                <div class="pvt-progress" id="pvt-progress" style="width:0"></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4" id="pvt-stats"></div>
+              <div class="h-[170px] mt-4"><canvas id="pvt-chart" aria-label="Время реакции по пробам"></canvas></div>
+              <div id="pvt-verdict" class="mt-4"></div>
+            </div>
+
+            <div class="card xl:col-span-5 flex flex-col">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-eye"/></svg>Нейро-индекс усталости</div><span class="chip" id="fat-chip">—</span></div>
+              <div class="flex items-center gap-5 flex-wrap">
+                <div class="gauge-wrap !w-[170px] !h-[170px]">
+                  <svg viewBox="0 0 220 220" aria-hidden="true">
+                    <circle class="ring-track" cx="110" cy="110" r="92" stroke-width="18"/>
+                    <circle id="fat-gauge" class="ring-prog" cx="110" cy="110" r="92" stroke-width="18" style="stroke: rgb(var(--nf-accent))"/>
+                  </svg>
+                  <div class="gauge-center"><div id="fat-value" class="metric text-4xl font-bold">--</div><div class="text-[11px] text-muted">из 100</div></div>
+                </div>
+                <div class="flex-1 min-w-[180px] space-y-2" id="fat-parts"></div>
+              </div>
+              <div id="fat-text" class="callout mt-4 text-sm"></div>
+              <div class="eyebrow mt-5 mb-2">История PVT (медиана, мс)</div>
+              <div class="h-[150px]"><canvas id="fat-history" aria-label="История PVT"></canvas></div>
+            </div>
+
+            <div class="card xl:col-span-12">
+              <div class="card-head">
+                <div>
+                  <div class="card-title"><svg class="ico"><use href="#i-keyboard"/></svg>Детектор клавиатурного почерка</div>
+                  <div class="text-xs text-muted mt-1">Трекер работает во всех полях с пометкой «⌨ телеметрия» (здесь, в Фейнмане и Notebook). Анализируется только ритм нажатий — текст никуда не отправляется.</div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button class="btn btn-sm" id="ks-next"><svg class="ico"><use href="#i-reset"/></svg>Новая фраза</button>
+                  <button class="btn btn-sm" id="ks-calibrate" title="Сохранить текущий ритм как вашу «бодрую» базовую линию"><svg class="ico"><use href="#i-target"/></svg>Я бодр — калибровать</button>
+                  <button class="btn btn-sm btn-ghost" id="ks-reset"><svg class="ico"><use href="#i-trash"/></svg>Сбросить сессию</button>
+                </div>
+              </div>
+              <div class="grid lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 space-y-3">
+                  <div class="typing-target" id="ks-target" aria-label="Текст для набора"></div>
+                  <div class="relative">
+                    <textarea class="nf-textarea !min-h-[96px] metric" id="ks-input" data-ks="typing" rows="3" spellcheck="false" placeholder="Начните печатать фразу выше… (⌨ телеметрия)"></textarea>
+                  </div>
+                  <div id="ks-diagnosis"></div>
+                </div>
+                <div class="lg:col-span-5">
+                  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+                    <div class="stat-box"><div class="k">Скорость</div><div class="v" id="ks-wpm">--</div><div class="s">слов/мин (WPM)</div></div>
+                    <div class="stat-box"><div class="k">Backspace</div><div class="v" id="ks-back">--</div><div class="s">доля исправлений</div></div>
+                    <div class="stat-box"><div class="k">Паузы &gt;2 с</div><div class="v" id="ks-pauses">--</div><div class="s">когнитивные паузы</div></div>
+                    <div class="stat-box"><div class="k">Ритм (CV)</div><div class="v" id="ks-cv">--</div><div class="s">вариабельность интервалов</div></div>
+                    <div class="stat-box"><div class="k">Удержание</div><div class="v" id="ks-hold">--</div><div class="s">мс на клавишу</div></div>
+                    <div class="stat-box"><div class="k">Точность</div><div class="v" id="ks-acc">--</div><div class="s">последней фразы</div></div>
+                  </div>
+                  <div class="text-xs text-muted mt-3" id="ks-baseline">Базовая линия: формируется по первым 120 нажатиям.</div>
+                  <div class="h-[150px] mt-3"><canvas id="ks-chart" aria-label="Скорость и ошибки печати во времени"></canvas></div>
+                </div>
+              </div>
+              <details class="science mt-5">
+                <summary><svg class="ico text-accent"><use href="#i-info"/></svg>Почему это работает</summary>
+                <div class="science-body space-y-2">
+                  <p><b>PVT</b> (Psychomotor Vigilance Task) — тест, чувствительный к недосыпу: при усталости растёт число «провалов» (lapses, реакции ≥ 500 мс) и замедляются самые медленные ответы. Браузер и мышь добавляют ~30–80 мс задержки, поэтому пороги здесь смещены вверх.</p>
+                  <p><b>Клавиатурная динамика</b>: при психомоторной заторможенности растёт время удержания клавиш и вариабельность интервалов, а рост доли исправлений отражает снижение когнитивного контроля префронтальной коры. Это скрининговые признаки, а не диагноз.</p>
+                  <ul class="ref-list mt-2">
+                    <li>Dinges D. F., Powell J. W. (1985). Microcomputer analyses of performance on a portable, simple visual RT task during sustained operations. <i>Behav Res Methods</i>, 17.</li>
+                    <li>Basner M., Dinges D. F. (2011). Maximizing sensitivity of the PVT to sleep loss. <i>Sleep</i>, 34(5).</li>
+                    <li>Giancardo L. et al. (2015). Psychomotor impairment detection via finger interactions with a computer keyboard during natural typing. <i>Scientific Reports</i>, 5.</li>
+                  </ul>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             03 · ФОКУС: BLACKOUT BIO-POMODORO + НЕЙРО-АУДИО
+             ================================================================ -->
+        <section class="view hidden" data-view="focus" id="view-focus">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 03 · Адаптивный фокус</div>
+              <h2 class="view-title">Blackout Bio-Pomodoro <span class="text-gradient">+ нейро-аудио</span></h2>
+              <p class="view-sub">Таймер сам выбирает длину интервалов по текущей точке на вашей кривой энергии и данным телеметрии: 50/10 на пике, 25/5 в норме, 15/5 на спаде.</p>
+            </div>
+            <button class="btn btn-blackout btn-lg" id="foc-blackout-big"><svg class="ico"><use href="#i-power"/></svg>BLACKOUT MODE</button>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-7">
+              <div class="card-head">
+                <div class="card-title"><svg class="ico"><use href="#i-timer"/></svg>Bio-Pomodoro</div>
+                <div class="seg" id="foc-mode" role="group" aria-label="Режим интервалов">
+                  <button data-mode="auto" aria-pressed="true">🧠 Авто</button>
+                  <button data-mode="peak" aria-pressed="false">50/10</button>
+                  <button data-mode="normal" aria-pressed="false">25/5</button>
+                  <button data-mode="low" aria-pressed="false">15/5</button>
+                </div>
+              </div>
+              <div class="grid md:grid-cols-2 gap-6 items-center">
+                <div>
+                  <div class="timer-wrap">
+                    <svg viewBox="0 0 280 280" aria-hidden="true">
+                      <defs><linearGradient id="g-timer" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" style="stop-color: rgb(var(--nf-accent))"/><stop offset="100%" style="stop-color: rgb(var(--nf-accent2))"/></linearGradient></defs>
+                      <circle class="ring-track" cx="140" cy="140" r="122" stroke-width="12"/>
+                      <circle id="foc-ring" class="ring-prog timer-ring-glow" cx="140" cy="140" r="122" stroke-width="12" stroke="url(#g-timer)"/>
+                    </svg>
+                    <div class="timer-center">
+                      <div class="eyebrow" id="foc-phase">Готов к фокусу</div>
+                      <div class="timer-digits" id="foc-time">25:00</div>
+                      <div class="chip chip-accent mt-3" id="foc-plan">25 / 5</div>
+                    </div>
+                  </div>
+                  <div class="flex justify-center gap-2 mt-4" id="foc-cycles"></div>
+                </div>
+                <div class="space-y-4">
+                  <div class="callout callout-accent text-sm" id="foc-reason">—</div>
+                  <div>
+                    <label class="nf-label" for="foc-label">Над чем работаю</label>
+                    <input class="nf-input" id="foc-label" maxlength="80" placeholder="Например: вторая глава курсовой" autocomplete="off">
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button class="btn btn-primary btn-lg flex-1" id="foc-start"><svg class="ico"><use href="#i-play"/></svg><span>Старт</span></button>
+                    <button class="btn btn-lg" id="foc-reset" title="Сбросить"><svg class="ico"><use href="#i-reset"/></svg></button>
+                    <button class="btn btn-lg" id="foc-skip" title="Пропустить фазу"><svg class="ico"><use href="#i-skip"/></svg></button>
+                  </div>
+                  <button class="btn btn-blackout w-full" id="foc-blackout"><svg class="ico"><use href="#i-power"/></svg>BLACKOUT MODE · OLED #000000</button>
+                  <label class="nf-check"><input type="checkbox" id="foc-autosound"> Автоматически включать нейро-аудио в фокусе</label>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="mini-stat"><div class="mini-label">Сессий</div><div class="metric font-bold text-lg" id="foc-today-sessions">0</div></div>
+                    <div class="mini-stat"><div class="mini-label">Минут</div><div class="metric font-bold text-lg" id="foc-today-min">0</div></div>
+                    <div class="mini-stat"><div class="mini-label">Всего</div><div class="metric font-bold text-lg" id="foc-total">0</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card xl:col-span-5">
+              <div class="card-head">
+                <div class="card-title"><svg class="ico"><use href="#i-headphones"/></svg>Нейро-аудио синтезатор</div>
+                <span class="chip">Web Audio API · без файлов</span>
+              </div>
+              <canvas id="aud-viz" class="viz-canvas" aria-label="Осциллограф аудио"></canvas>
+              <div class="text-xs text-muted mt-2 metric" id="aud-readout">Звук выключен</div>
+              <div class="mt-5 space-y-4">
+                <div class="rounded-2xl p-4 bg-ink/5 border border-ink/10">
+                  <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                    <div class="font-semibold text-sm">Шум-маскер</div>
+                    <div class="seg" id="aud-noise-type" role="group" aria-label="Тип шума">
+                      <button data-type="white" aria-pressed="false">Белый</button>
+                      <button data-type="pink" aria-pressed="true">Розовый</button>
+                      <button data-type="brown" aria-pressed="false">Коричневый</button>
+                    </div>
+                  </div>
+                  <label class="nf-label" for="aud-noise-vol">Громкость <span class="val" id="aud-noise-vol-val">35%</span></label>
+                  <input type="range" class="nf-range" id="aud-noise-vol" min="0" max="1" step="0.01">
+                  <button class="btn w-full mt-3" id="aud-noise-btn"><svg class="ico"><use href="#i-play"/></svg><span>Включить шум</span></button>
+                </div>
+                <div class="rounded-2xl p-4 bg-ink/5 border border-ink/10">
+                  <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                    <div class="font-semibold text-sm">Бинауральный ритм</div>
+                    <div class="seg" id="aud-beat" role="group" aria-label="Частота биений">
+                      <button data-beat="gamma" aria-pressed="true">γ 40</button>
+                      <button data-beat="beta" aria-pressed="false">β 18</button>
+                      <button data-beat="alpha" aria-pressed="false">α 10</button>
+                      <button data-beat="theta" aria-pressed="false">θ 6</button>
+                    </div>
+                  </div>
+                  <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="nf-label" for="aud-carrier">Несущая <span class="val" id="aud-carrier-val">220 Гц</span></label>
+                      <input type="range" class="nf-range" id="aud-carrier" min="100" max="500" step="5">
+                    </div>
+                    <div>
+                      <label class="nf-label" for="aud-beat-vol">Громкость <span class="val" id="aud-beat-vol-val">25%</span></label>
+                      <input type="range" class="nf-range" id="aud-beat-vol" min="0" max="1" step="0.01">
+                    </div>
+                  </div>
+                  <button class="btn w-full mt-3" id="aud-beat-btn"><svg class="ico"><use href="#i-headphones"/></svg><span>Включить биения</span></button>
+                  <p class="text-[11px] text-muted mt-3 leading-relaxed" id="aud-beat-desc">—</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-muted mt-4 leading-relaxed">🎧 Бинауральные биения возникают в стволе мозга только в стереонаушниках: в левое ухо идёт несущая f, в правое — f + Δ. Доказательная база неоднородна (мета-анализ Garcia-Argibay et al., 2019 — умеренные эффекты на внимание и тревожность); 40 Гц-стимуляция изучается в рамках гамма-ритмов (Iaccarino et al., 2016, <i>Nature</i>). Держите громкость низкой.</p>
+            </div>
+
+            <div class="xl:col-span-12">
+              <details class="science">
+                <summary><svg class="ico text-accent"><use href="#i-info"/></svg>Почему интервалы адаптивные</summary>
+                <div class="science-body grid md:grid-cols-3 gap-5">
+                  <div><b>🚀 50/10 на пике.</b> В фазе высокой бдительности префронтальная кора дольше удерживает целевую задачу; длинный блок экономит «стоимость переключения» (switch cost). Ориентир — базовый цикл отдыха-активности ~90 мин (BRAC, Клейтман).</div>
+                  <div><b>⚖️ 25/5 в норме.</b> Классический Pomodoro: короткие циклы снижают «декремент бдительности» (vigilance decrement) — постепенное падение точности при монотонной работе.</div>
+                  <div><b>🪫 15/5 на спаде.</b> При высоком Process S короткие спринты дают ощущение завершённости и не допускают микросна. В перерыве — физиологический вздох, свет, движение, правило 20-20-20 для глаз.</div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             04 · NEURO-NOTEBOOK
+             ================================================================ -->
+        <section class="view hidden" data-view="notebook" id="view-notebook">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 04 · База знаний в стиле NotebookLM</div>
+              <h2 class="view-title">Neuro-Notebook <span class="text-gradient">+ сонная консолидация</span></h2>
+              <p class="view-sub">Загрузите лекцию или лабораторную — получите Smart-конспект, флеш-карточки с повторением за 45 минут до сна и аудио-подкаст из двух ведущих.</p>
+            </div>
+            <span class="chip" id="nb-ai-status"><span class="dot" style="background: rgb(var(--nf-good))"></span>Локальный NLP-движок</span>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-5">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-file"/></svg>Источник</div><span class="text-xs text-muted metric" id="nb-stats">0 слов</span></div>
+              <div class="space-y-3">
+                <input class="nf-input" id="nb-title" maxlength="140" placeholder="Название (например: Лекция 5. Клеточное дыхание)">
+                <div>
+                  <div class="eyebrow mb-2">Демо-шаблоны</div>
+                  <div class="flex flex-wrap gap-2" id="nb-demos"></div>
+                </div>
+                <label class="dropzone" id="nb-drop" for="nb-file">
+                  <svg class="ico w-6 h-6 text-accent"><use href="#i-upload"/></svg>
+                  <span><b>Загрузить файл</b> .txt / .md — или перетащите сюда</span>
+                  <input type="file" id="nb-file" accept=".txt,.md,.markdown,.csv,text/plain,text/markdown" class="hidden">
+                </label>
+                <textarea class="nf-textarea !min-h-[300px]" id="nb-text" data-ks="notebook" placeholder="Вставьте текст лекции или лабораторной работы… (⌨ телеметрия)"></textarea>
+                <label class="nf-check" id="nb-ai-wrap"><input type="checkbox" id="nb-use-ai" disabled> ✨ Использовать Claude (нужен Python-бэкенд с ключом API)</label>
+                <div class="grid sm:grid-cols-3 gap-2">
+                  <button class="btn btn-primary" id="nb-summarize"><svg class="ico"><use href="#i-sparkles"/></svg>Smart-конспект</button>
+                  <button class="btn" id="nb-cards"><svg class="ico"><use href="#i-layers"/></svg>Флеш-карточки</button>
+                  <button class="btn" id="nb-podcast"><svg class="ico"><use href="#i-mic"/></svg>Аудио-подкаст</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card xl:col-span-7">
+              <div class="tabbar" role="tablist" id="nb-tabs">
+                <button role="tab" data-tab="summary" aria-selected="true"><svg class="ico"><use href="#i-sparkles"/></svg>Конспект</button>
+                <button role="tab" data-tab="cards" aria-selected="false"><svg class="ico"><use href="#i-layers"/></svg>Карточки <span class="count" id="nb-card-count">0</span></button>
+                <button role="tab" data-tab="podcast" aria-selected="false"><svg class="ico"><use href="#i-radio"/></svg>Подкаст</button>
+              </div>
+
+              <div class="mt-5" id="nb-pane-summary" role="tabpanel">
+                <div id="nb-summary">
+                  <div class="text-center py-14 text-muted">
+                    <div class="text-5xl mb-3 emo">🧠</div>
+                    <div class="font-semibold text-ink">Конспект появится здесь</div>
+                    <div class="text-sm mt-1">Выберите демо-шаблон и нажмите «Smart-конспект».</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 hidden" id="nb-pane-cards" role="tabpanel">
+                <div class="sleep-panel" id="nb-sleep-panel">
+                  <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                      <div class="eyebrow">🌙 Сонная консолидация</div>
+                      <div class="font-semibold mt-1">Повторение сегодня в <span class="metric text-accent" id="nb-sleep-time">--:--</span> <span class="text-muted text-sm" id="nb-sleep-countdown"></span></div>
+                    </div>
+                    <button class="btn btn-sm btn-primary" id="nb-sleep-btn"><svg class="ico"><use href="#i-moon"/></svg>Пред-сонное повторение</button>
+                  </div>
+                  <p class="text-xs text-muted mt-2 leading-relaxed">Сон после обучения улучшает удержание (Gais et al., 2006): в медленном сне гиппокамп реактивирует свежие следы памяти, а сонные веретёна переносят их в неокортекс (Rasch &amp; Born, 2013). Время берётся из модуля биоритмов: отбой − 45 мин.</p>
+                </div>
+                <div class="grid 2xl:grid-cols-5 gap-5 mt-5">
+                  <div class="2xl:col-span-3">
+                    <div class="flex items-center justify-between mb-2"><div class="eyebrow" id="nb-study-label">Режим повторения</div><div class="text-xs text-muted metric" id="nb-study-progress">—</div></div>
+                    <div class="flashcard" id="nb-card" tabindex="0" role="button" aria-label="Флеш-карточка: нажмите, чтобы перевернуть">
+                      <div class="flashcard-inner">
+                        <div class="face front"><div class="eyebrow">Вопрос · нажмите, чтобы перевернуть</div><div id="nb-card-front">Создайте карточки из конспекта.</div></div>
+                        <div class="face back"><div class="eyebrow">Ответ</div><div id="nb-card-back">—</div></div>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-3" id="nb-rate">
+                      <button class="btn btn-danger" data-rate="again">😵 Не помню</button>
+                      <button class="btn" data-rate="hard">🤔 С трудом</button>
+                      <button class="btn btn-primary" data-rate="easy">😎 Легко</button>
+                    </div>
+                  </div>
+                  <div class="2xl:col-span-2">
+                    <div class="flex items-center justify-between mb-2"><div class="eyebrow">Колода</div><button class="btn btn-sm btn-ghost" id="nb-export"><svg class="ico"><use href="#i-download"/></svg>CSV для Anki</button></div>
+                    <div id="nb-deck" class="space-y-2 max-h-[330px] overflow-y-auto pr-1"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 hidden" id="nb-pane-podcast" role="tabpanel">
+                <div class="flex items-center justify-center gap-10 py-4">
+                  <div class="host" id="pod-host-a"><div class="host-avatar emo">👩‍🎤</div><div class="font-semibold text-sm">Ника</div><div class="text-[11px] text-muted -mt-1">ведущая</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+                  <div class="text-muted text-xs metric" id="pod-progress">0 / 0</div>
+                  <div class="host" id="pod-host-b"><div class="host-avatar emo">🧑‍🔬</div><div class="font-semibold text-sm">Лев</div><div class="text-[11px] text-muted -mt-1">нейробиолог</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+                </div>
+                <div class="grid sm:grid-cols-12 gap-3 items-end">
+                  <div class="sm:col-span-5 flex gap-2">
+                    <button class="btn btn-primary flex-1" id="pod-play"><svg class="ico"><use href="#i-play"/></svg><span>Слушать</span></button>
+                    <button class="btn" id="pod-stop" aria-label="Стоп"><svg class="ico"><use href="#i-reset"/></svg></button>
+                    <button class="btn" id="pod-download" aria-label="Скачать сценарий"><svg class="ico"><use href="#i-download"/></svg></button>
+                  </div>
+                  <div class="sm:col-span-3"><label class="nf-label" for="pod-rate">Темп <span class="val" id="pod-rate-val">1.0×</span></label><input type="range" class="nf-range" id="pod-rate" min="0.7" max="1.5" step="0.05" value="1"></div>
+                  <div class="sm:col-span-2"><label class="nf-label" for="pod-voice-a">Голос Ники</label><select class="nf-select !py-2 text-xs" id="pod-voice-a"></select></div>
+                  <div class="sm:col-span-2"><label class="nf-label" for="pod-voice-b">Голос Льва</label><select class="nf-select !py-2 text-xs" id="pod-voice-b"></select></div>
+                </div>
+                <div class="text-[11px] text-muted mt-2" id="pod-voice-note"></div>
+                <div id="pod-transcript" class="mt-4 space-y-1 max-h-[380px] overflow-y-auto pr-1">
+                  <div class="text-center py-10 text-muted text-sm">Нажмите «🎙 Аудио-подкаст», чтобы сгенерировать диалог по материалу.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             05 · ТРЕНАЖЁР ТЕХНИКИ ФЕЙНМАНА
+             ================================================================ -->
+        <section class="view hidden" data-view="feynman" id="view-feynman">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 05 · «Если не можешь объяснить просто — значит, не понимаешь»</div>
+              <h2 class="view-title">Тренажёр техники <span class="text-gradient">Фейнмана</span></h2>
+              <p class="view-sub">Объясните тему так, чтобы понял 12-летний. Алгоритм проверит полноту по ключевым концептам, найдёт необъяснённый жаргон, оценит простоту языка и — по частоте Backspace — вашу когнитивную нагрузку.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-7">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-bulb"/></svg>Тема</div><button class="btn btn-sm btn-ghost" id="fey-from-nb"><svg class="ico"><use href="#i-book"/></svg>Тема из Notebook</button></div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="fey-topics"></div>
+              <details class="science mt-3" id="fey-custom">
+                <summary><svg class="ico text-accent"><use href="#i-plus"/></svg>Своя тема</summary>
+                <div class="science-body space-y-3">
+                  <input class="nf-input" id="fey-custom-title" placeholder="Название темы, например: Закон Ома">
+                  <input class="nf-input" id="fey-custom-concepts" placeholder="Ключевые концепты через запятую: напряжение, ток, сопротивление">
+                  <input class="nf-input" id="fey-custom-jargon" placeholder="Жаргон, который нужно объяснить: потенциал, проводимость">
+                  <button class="btn btn-sm btn-primary" id="fey-custom-save"><svg class="ico"><use href="#i-check"/></svg>Тренироваться на своей теме</button>
+                </div>
+              </details>
+              <div class="callout callout-accent mt-4 text-sm" id="fey-prompt">—</div>
+              <textarea class="nf-textarea !min-h-[220px] mt-3" id="fey-text" data-ks="feynman" placeholder="Объясните своими словами… (⌨ телеметрия: частота Backspace учитывается)"></textarea>
+              <div class="flex items-center justify-between gap-2 mt-2 text-xs text-muted flex-wrap">
+                <span id="fey-words">0 слов</span>
+                <span id="fey-ks">⌨ нажатий: 0 · Backspace: 0%</span>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-4">
+                <button class="btn btn-primary" id="fey-check"><svg class="ico"><use href="#i-target"/></svg>Проверить понимание</button>
+                <button class="btn" id="fey-example"><svg class="ico"><use href="#i-sparkles"/></svg>Пример объяснения</button>
+                <button class="btn btn-ghost" id="fey-clear"><svg class="ico"><use href="#i-trash"/></svg>Очистить</button>
+              </div>
+              <div class="eyebrow mt-6 mb-2">Разбор текста · <span class="hl-concept">концепт</span> · <span class="hl-jok">жаргон объяснён</span> · <span class="hl-jbad">жаргон без объяснения</span></div>
+              <div class="fey-preview" id="fey-preview"><span class="text-muted">Здесь появится подсветка вашего объяснения.</span></div>
+            </div>
+
+            <div class="card xl:col-span-5 space-y-5">
+              <div class="flex items-center gap-5 flex-wrap">
+                <div class="gauge-wrap !w-[160px] !h-[160px]">
+                  <svg viewBox="0 0 220 220" aria-hidden="true">
+                    <defs><linearGradient id="g-fey" x1="0" x2="1"><stop offset="0%" style="stop-color: rgb(var(--nf-accent))"/><stop offset="100%" style="stop-color: rgb(var(--nf-accent2))"/></linearGradient></defs>
+                    <circle class="ring-track" cx="110" cy="110" r="92" stroke-width="18"/>
+                    <circle id="fey-gauge" class="ring-prog" cx="110" cy="110" r="92" stroke-width="18" stroke="url(#g-fey)"/>
+                  </svg>
+                  <div class="gauge-center"><div id="fey-index" class="metric text-4xl font-bold">--</div><div class="text-[11px] text-muted">Индекс понимания</div></div>
+                </div>
+                <div class="flex-1 min-w-[160px]">
+                  <div class="font-display font-bold" id="fey-level">Ожидаю объяснение</div>
+                  <div class="text-xs text-muted mt-2 leading-relaxed" id="fey-level-desc">Индекс = 40% полнота + 20% ясность жаргона + 20% простота (Флеш–Оборнева) + 10% аналогии + 10% беглость набора.</div>
+                </div>
+              </div>
+              <div class="h-[230px]"><canvas id="fey-radar" aria-label="Профиль объяснения"></canvas></div>
+              <div>
+                <div class="eyebrow mb-2">Ключевые концепты</div>
+                <div class="flex flex-wrap gap-1.5" id="fey-concepts"></div>
+              </div>
+              <div>
+                <div class="eyebrow mb-2">Жаргон</div>
+                <div class="flex flex-wrap gap-1.5" id="fey-jargon"><span class="text-xs text-muted">—</span></div>
+              </div>
+              <div class="student">
+                <div class="student-ava emo">🧒</div>
+                <div>
+                  <div class="text-xs text-muted mb-1">Ученик Тёма, 12 лет</div>
+                  <div class="bubble" id="fey-question">Привет! Объяснишь мне эту тему? Только без умных слов 🙂</div>
+                  <div class="flex flex-wrap gap-2 mt-2">
+                    <button class="btn btn-sm" id="fey-speak"><svg class="ico"><use href="#i-volume"/></svg>Озвучить</button>
+                    <button class="btn btn-sm" id="fey-newq"><svg class="ico"><use href="#i-reset"/></svg>Другой вопрос</button>
+                    <button class="btn btn-sm hidden" id="fey-ai-q"><svg class="ico"><use href="#i-sparkles"/></svg>ИИ-ученик</button>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="eyebrow mb-2">Прогресс по теме</div>
+                <div class="h-[120px]"><canvas id="fey-history" aria-label="История индекса"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             06 · NEURO MIND MAPS
+             ================================================================ -->
+        <section class="view hidden" data-view="mindmap" id="view-mindmap">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 06 · Визуальное мышление</div>
+              <h2 class="view-title">Neuro <span class="text-gradient">Mind Maps</span></h2>
+              <p class="view-sub">Живой граф понятий: пузыри расталкивают друг друга, а связи держат их вместе, как пружины. Семантические связи облегчают запоминание (эффект организации материала). Добавляйте ветки и заметки, связывайте любые понятия между собой — карта станет сетью знаний.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select class="nf-select !w-auto !py-2 text-sm" id="mm-preset" aria-label="Шаблон карты"></select>
+              <button class="btn btn-sm" id="mm-load"><svg class="ico"><use href="#i-network"/></svg>Построить</button>
+              <button class="btn btn-sm" id="mm-from-nb"><svg class="ico"><use href="#i-book"/></svg>Из Notebook</button>
+              <button class="btn btn-sm" id="mm-new"><svg class="ico"><use href="#i-plus"/></svg>Новая</button>
+              <button class="btn btn-sm btn-ghost" id="mm-export"><svg class="ico"><use href="#i-download"/></svg>SVG</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-9">
+              <div class="mm-stage" id="mm-stage">
+                <canvas id="mm-canvas" tabindex="0" role="img" aria-label="Граф понятий: пузыри — понятия, линии — связи. Текстовая версия графа — в списке ниже."></canvas>
+                <ul class="sr-only" id="mm-outline" aria-label="Понятия графа"></ul>
+                <div class="mm-toolbar">
+                  <button class="icon-btn" id="mm-zoom-in" aria-label="Приблизить"><svg class="ico"><use href="#i-zoom-in"/></svg></button>
+                  <button class="icon-btn" id="mm-zoom-out" aria-label="Отдалить"><svg class="ico"><use href="#i-zoom-out"/></svg></button>
+                  <button class="icon-btn" id="mm-fit" aria-label="Вписать"><svg class="ico"><use href="#i-maximize"/></svg></button>
+                </div>
+                <div class="mm-hint">Клик — выбрать · двойной клик — новая ветка · тяните пузыри и фон · колесо или щипок — масштаб · <span class="kbd">Shift</span>+клик — связать · <span class="kbd">Tab</span> ребёнок · <span class="kbd">Enter</span> сосед · <span class="kbd">Del</span> удалить</div>
+              </div>
+            </div>
+            <div class="card xl:col-span-3" id="mm-inspector">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-target"/></svg>Узел</div><span class="chip" id="mm-sel-depth">—</span></div>
+              <div class="space-y-3">
+                <div><label class="nf-label" for="mm-sel-label">Название</label><input class="nf-input" id="mm-sel-label" maxlength="60"></div>
+                <div><label class="nf-label" for="mm-sel-note">Заметка</label><textarea class="nf-textarea !min-h-[80px] text-sm" id="mm-sel-note" placeholder="Определение, пример, ссылка…"></textarea></div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button class="btn btn-sm" id="mm-add-child"><svg class="ico"><use href="#i-plus"/></svg>Ветка</button>
+                  <button class="btn btn-sm" id="mm-add-sibling"><svg class="ico"><use href="#i-plus"/></svg>Сосед</button>
+                  <button class="btn btn-sm" id="mm-collapse"><svg class="ico"><use href="#i-layers"/></svg><span>Свернуть</span></button>
+                  <button class="btn btn-sm btn-danger" id="mm-delete"><svg class="ico"><use href="#i-trash"/></svg>Удалить</button>
+                </div>
+                <div class="rounded-2xl p-3 bg-ink/5 border border-ink/10 space-y-2.5">
+                  <div class="font-semibold text-sm flex items-center gap-2"><svg class="ico text-accent"><use href="#i-network"/></svg>Связи с другими понятиями</div>
+                  <div class="flex flex-wrap gap-1.5" id="mm-links"></div>
+                  <div class="flex gap-2">
+                    <select class="nf-select !py-2 text-sm flex-1 min-w-0" id="mm-link-select" aria-label="Понятие для связи"></select>
+                    <button class="btn btn-sm" id="mm-link-add"><svg class="ico"><use href="#i-plus"/></svg>Связать</button>
+                  </div>
+                  <div class="text-[11px] text-muted">Или Shift + клик по другому пузырю. Связь рисуется пунктиром.</div>
+                </div>
+                <div class="text-xs text-muted" id="mm-stats">—</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             07 · СТАНЦИЯ БИО-ВОССТАНОВЛЕНИЯ
+             ================================================================ -->
+        <section class="view hidden" data-view="recovery" id="view-recovery">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 07 · Протоколы и циркадный UI</div>
+              <h2 class="view-title">Станция <span class="text-gradient">био-восстановления</span></h2>
+              <p class="view-sub">Быстрое снижение физиологического возбуждения, управление цветовой температурой интерфейса и геймификация привычек, которые поддерживают мозг.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-6">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-wind"/></svg>Физиологический вздох · 60 с</div><span class="chip" id="br-cycle">цикл 0 / 5</span></div>
+              <div class="breath-stage">
+                <svg class="breath-ring" viewBox="0 0 320 320" aria-hidden="true">
+                  <circle class="ring-track" cx="160" cy="160" r="152" stroke-width="4"/>
+                  <circle id="br-ring" class="ring-prog" cx="160" cy="160" r="152" stroke-width="4" style="stroke: rgb(var(--nf-accent))"/>
+                </svg>
+                <div class="breath-halo"></div><div class="breath-halo h2"></div>
+                <div class="breath-sphere" id="br-sphere"></div>
+                <div class="breath-cue"><div class="c" id="br-cue">Готовы?</div><div class="s" id="br-sub">двойной вдох 4+1 с · выдох 7 с</div><div class="metric text-sm mt-2 opacity-80" id="br-time">60 с</div></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 justify-between">
+                <button class="btn btn-primary btn-lg" id="br-start"><svg class="ico"><use href="#i-play"/></svg><span>Начать</span></button>
+                <label class="nf-check"><input type="checkbox" id="br-sound" checked> Звуковой гид «прибой»</label>
+              </div>
+              <details class="science mt-4">
+                <summary><svg class="ico text-accent"><use href="#i-info"/></svg>Научная основа</summary>
+                <div class="science-body space-y-2">
+                  <p>Двойной вдох носом (4 с + короткий «добор» 1 с) расправляет спавшиеся альвеолы, а длинный выдох (7 с) усиливает парасимпатическое «торможение» сердечного ритма через блуждающий нерв. Спонтанные вздохи генерирует пре-Бётцингеров комплекс ствола мозга (Li et al., 2016, <i>Nature</i>).</p>
+                  <p>В рандомизированном исследовании 5 минут циклических вздохов в день в течение месяца сильнее улучшали настроение и снижали частоту дыхания, чем медитация осознанности (Balban et al., 2023, <i>Cell Reports Medicine</i>). 60 секунд — экспресс-версия протокола.</p>
+                </div>
+              </details>
+            </div>
+
+            <div class="card xl:col-span-6">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-sun"/></svg>Циркадная светотерапия UI</div><span class="chip" id="circ-current">—</span></div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="circ-modes">
+                <button class="mode-card" data-mode="auto" aria-pressed="true"><div class="sw" style="background: linear-gradient(90deg, #38bdf8, #34d399, #ff9f1c)"></div><div class="font-bold text-sm">🤖 Авто</div><div class="text-[11px] text-muted mt-1">по вашему биоритму</div></button>
+                <button class="mode-card" data-mode="dawn" aria-pressed="false"><div class="sw" style="background: linear-gradient(90deg, #0ea5e9, #38bdf8)"></div><div class="font-bold text-sm">🌅 Утро</div><div class="text-[11px] text-muted mt-1">голубой ~480 нм</div></button>
+                <button class="mode-card" data-mode="day" aria-pressed="false"><div class="sw" style="background: linear-gradient(90deg, #10b981, #34d399)"></div><div class="font-bold text-sm">🌿 День</div><div class="text-[11px] text-muted mt-1">изумрудный</div></button>
+                <button class="mode-card" data-mode="night" aria-pressed="false"><div class="sw" style="background: linear-gradient(90deg, #ff6333, #ff9f1c)"></div><div class="font-bold text-sm">🌙 Bio-Night</div><div class="text-[11px] text-muted mt-1">янтарный, без синего</div></button>
+              </div>
+              <div class="spectrum-wrap mt-5" id="circ-spectrum"></div>
+              <div class="grid sm:grid-cols-2 gap-3 mt-4">
+                <div class="stat-box"><div class="k">Доля синего канала в палитре</div><div class="v" id="circ-blue">--</div><div class="progress mt-2"><span id="circ-blue-bar"></span></div></div>
+                <div class="stat-box"><div class="k">Авто-расписание</div><div class="text-xs mt-1 leading-relaxed" id="circ-auto-info">—</div></div>
+              </div>
+              <p class="text-xs text-muted mt-4 leading-relaxed" id="circ-desc">—</p>
+            </div>
+
+            <div class="card xl:col-span-6">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-check"/></svg>Протоколы дня</div><span class="chip chip-accent" id="proto-count">0 / 0</span></div>
+              <div id="proto-list" class="space-y-2"></div>
+              <p class="text-[11px] text-muted mt-3">Уровень доказательности: <span class="ev ev-A">A</span> сильная (РКИ/мета-анализы) · <span class="ev ev-B">B</span> умеренная · <span class="ev ev-C">C</span> предварительная.</p>
+            </div>
+
+            <div class="card xl:col-span-6">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-trophy"/></svg>Достижения</div><span class="chip" title="Дней подряд с практикой"><svg class="ico"><use href="#i-flame"/></svg><span id="game-streak" class="metric">0</span> дн. подряд</span></div>
+              <p class="text-xs text-muted leading-relaxed" id="game-summary">—</p>
+              <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-4" id="ach-grid"></div>
+              <div class="rounded-2xl p-3 bg-ink/5 border border-ink/10 mt-5">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                  <label class="nf-check"><input type="checkbox" id="notif-enable"> Умные push-уведомления</label>
+                  <button class="btn btn-sm" id="notif-test"><svg class="ico"><use href="#i-bell"/></svg>Тест</button>
+                </div>
+                <p class="text-[11px] text-muted mt-2 leading-relaxed" id="notif-info">Напоминания о пике энергии, послеобеденном спаде, последнем кофе, вечернем режиме и пред-сонном повторении — по вашей модели сна.</p>
+              </div>
+            </div>
+
+            <div class="card xl:col-span-12">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-database"/></svg>Данные</div><span class="text-xs text-muted">Всё хранится локально в браузере (localStorage). Ничего не уходит в сеть.</span></div>
+              <div class="flex flex-wrap gap-2">
+                <button class="btn btn-sm" id="data-export"><svg class="ico"><use href="#i-download"/></svg>Экспорт JSON</button>
+                <label class="btn btn-sm cursor-pointer"><svg class="ico"><use href="#i-upload"/></svg>Импорт JSON<input type="file" id="data-import" accept=".json,application/json" class="hidden"></label>
+                <button class="btn btn-sm hidden" id="data-sync-save"><svg class="ico"><use href="#i-database"/></svg>Сохранить на диск (бэкенд)</button>
+                <button class="btn btn-sm hidden" id="data-sync-load"><svg class="ico"><use href="#i-database"/></svg>Загрузить с диска</button>
+                <button class="btn btn-sm btn-danger ml-auto" id="data-reset"><svg class="ico"><use href="#i-trash"/></svg>Сбросить всё</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- ================================================================
+             08 · ЛАБОРАТОРИЯ ПРИВЫЧЕК
+             ================================================================ -->
+        <section class="view hidden" data-view="habits" id="view-habits">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 08 · Нейропластичность в действии</div>
+              <h2 class="view-title">Лаборатория <span class="text-gradient">привычек</span></h2>
+              <p class="view-sub">Развивайте полезное и освобождайтесь от зависимостей — от курения до думскроллинга. Каждый день становится клеткой на карте года: мозг видит прогресс, а дофамин получает честную награду за процесс.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button class="btn btn-primary" data-act="add"><svg class="ico"><use href="#i-plus"/></svg>Привычка</button>
+              <button class="btn" data-act="sos-open"><svg class="ico"><use href="#i-lifebuoy"/></svg>SOS: тяга</button>
+              <button class="btn btn-ghost hidden" id="habit-demo-clear" data-act="demo-clear">Убрать демо</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="habit-summary"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="seg" id="habit-filter" role="group" aria-label="Фильтр привычек">
+              <button data-filter="all" aria-pressed="true">Все</button>
+              <button data-filter="build" aria-pressed="false">🌱 Развивать</button>
+              <button data-filter="quit" aria-pressed="false">🕊️ Избавиться</button>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap" style="--hc: var(--nf-accent)">
+              <span class="hm-legend">меньше <i style="background: rgb(var(--nf-ink) / .07)"></i><i style="background: rgb(var(--hc) / .3)"></i><i style="background: rgb(var(--hc) / .52)"></i><i style="background: rgb(var(--hc) / .76)"></i><i style="background: rgb(var(--hc))"></i> больше · <i style="background: repeating-linear-gradient(45deg, rgb(var(--nf-bad)) 0 2px, rgb(var(--nf-bad) / .35) 2px 4px)"></i> срыв</span>
+              <button class="icon-btn !w-8 !h-8 ml-1" id="habit-year-prev" aria-label="Предыдущий год"><svg class="ico"><use href="#i-chevron-left"/></svg></button>
+              <span class="metric font-semibold" id="habit-year">—</span>
+              <button class="icon-btn !w-8 !h-8" id="habit-year-next" aria-label="Следующий год"><svg class="ico"><use href="#i-chevron"/></svg></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 2xl:grid-cols-12 gap-5">
+            <div class="2xl:col-span-9 space-y-4" id="habit-list"></div>
+            <aside class="2xl:col-span-3 space-y-4">
+              <div class="card">
+                <div class="card-title mb-3"><svg class="ico"><use href="#i-bulb"/></svg>Как мозг формирует привычки</div>
+                <div class="space-y-2" id="habit-science"></div>
+              </div>
+              <div id="habit-archived"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             09 · ГОЛОСОВОЙ НЕЙРО-ДНЕВНИК
+             ================================================================ -->
+        <section class="view hidden" data-view="journal" id="view-journal">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 09 · Голос → текст → инсайты</div>
+              <h2 class="view-title">Голосовой <span class="text-gradient">нейро-дневник</span></h2>
+              <p class="view-sub">Говорите — NeuroFlow запишет и расшифрует. Когда чувства названы словами, реакция миндалевидного тела снижается (Lieberman et al., 2007), а регулярные записи показывают, как связаны ваши мысли, настроение и энергия.</p>
+            </div>
+            <button class="btn btn-sm" id="jr-export"><svg class="ico"><use href="#i-download"/></svg>Экспорт .md</button>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="card xl:col-span-5" style="--hc: var(--nf-h10)">
+              <div class="card-head">
+                <div class="card-title"><svg class="ico" style="color: rgb(var(--nf-h10))"><use href="#i-mic"/></svg>Новая запись</div>
+                <span class="chip" id="jr-sr-chip">—</span>
+              </div>
+              <div class="callout callout-accent text-sm flex items-start gap-2">
+                <span class="emo">💭</span><div class="flex-1 leading-relaxed" id="jr-prompt">—</div>
+                <button class="icon-btn !w-8 !h-8 shrink-0" id="jr-prompt-next" aria-label="Другой вопрос"><svg class="ico"><use href="#i-reset"/></svg></button>
+              </div>
+              <div class="mic-wrap mt-5" id="jr-mic-wrap">
+                <div class="mic-ring"></div><div class="mic-ring r2"></div>
+                <button class="mic-btn" id="jr-mic" aria-label="Начать запись"><svg class="ico"><use href="#i-mic"/></svg></button>
+              </div>
+              <div class="text-center mt-2">
+                <div class="metric text-2xl font-bold" id="jr-timer">00:00</div>
+                <div class="text-xs text-muted mt-1" id="jr-status">Нажмите и говорите — до 10 минут</div>
+              </div>
+              <canvas id="jr-level" class="block w-full h-9 mt-3" aria-hidden="true"></canvas>
+              <div class="live-transcript mt-3" id="jr-live" contenteditable="false" spellcheck="true" aria-label="Расшифровка записи"></div>
+              <textarea class="nf-textarea hidden mt-3 !min-h-[160px]" id="jr-text" data-ks="journal" placeholder="Напишите, как прошёл день… (⌨ телеметрия)"></textarea>
+              <div class="flex items-center justify-between mt-2 gap-2">
+                <button class="btn btn-sm btn-ghost" id="jr-type-toggle"><svg class="ico"><use href="#i-keyboard"/></svg>Написать текстом</button>
+                <span class="text-[11px] text-muted metric" id="jr-words">0 слов</span>
+              </div>
+              <div class="mt-4"><div class="nf-label">Настроение</div><div class="mood-pick" id="jr-mood"></div></div>
+              <div class="mt-3"><label class="nf-label" for="jr-tags">Теги <span class="text-muted font-normal">через запятую</span></label><input class="nf-input" id="jr-tags" maxlength="120" placeholder="учёба, сон, курение…"></div>
+              <div class="flex gap-2 mt-4">
+                <button class="btn btn-primary flex-1" id="jr-save" disabled><svg class="ico"><use href="#i-check"/></svg>Сохранить запись</button>
+                <button class="btn" id="jr-discard" disabled>Сбросить</button>
+              </div>
+              <p class="text-[11px] text-muted mt-3 leading-relaxed">🔒 Аудио хранится только в этом браузере (IndexedDB). Распознавание речи в Chrome выполняется на серверах Google, в Edge — Microsoft. В Firefox распознавания нет: аудио запишется, а текст можно ввести вручную.</p>
+            </div>
+
+            <div class="card xl:col-span-7">
+              <div class="card-head">
+                <div class="card-title"><svg class="ico"><use href="#i-sparkles"/></svg>Нейро-разбор записи</div>
+                <button class="btn btn-sm hidden" id="jr-ai"><svg class="ico"><use href="#i-sparkles"/></svg>Разбор Claude</button>
+              </div>
+              <div id="jr-analysis"></div>
+            </div>
+
+            <div class="card xl:col-span-12" style="--hc: var(--nf-h10)">
+              <div class="card-head">
+                <div class="card-title"><svg class="ico"><use href="#i-book"/></svg>Архив записей</div>
+                <div class="flex flex-wrap gap-2 items-center">
+                  <div class="relative"><svg class="ico absolute left-3 top-1/2 -translate-y-1/2 text-muted"><use href="#i-search"/></svg><input class="nf-input !py-2 !pl-9 !w-60 text-sm" id="jr-search" placeholder="Поиск по записям и тегам…"></div>
+                  <div class="seg" id="jr-mood-filter" role="group" aria-label="Фильтр по настроению"></div>
+                </div>
+              </div>
+              <div class="heat-wrap" id="jr-heat"></div>
+              <div class="flex flex-wrap gap-1.5 mt-3" id="jr-tag-filter"></div>
+              <div id="jr-list" class="mt-2"></div>
+            </div>
+
+            <div class="card xl:col-span-12">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-activity"/></svg>Инсайты</div><span class="chip">последние 30 дней</span></div>
+              <div class="grid lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7"><div class="h-[230px]"><canvas id="jr-mood-chart" aria-label="Настроение за 30 дней"></canvas></div></div>
+                <div class="lg:col-span-5 space-y-2" id="jr-emotions-sum"></div>
+                <div class="lg:col-span-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-3" id="jr-insights"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             10 · ТРЕНАЖЁР МОЗГА
+             ================================================================ -->
+        <section class="view hidden" data-view="games" id="view-games">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">Модуль 10 · Когнитивные тесты</div>
+              <h2 class="view-title">Тренажёр <span class="text-gradient">мозга</span></h2>
+              <p class="view-sub">Пять коротких тестов из когнитивной психологии, по минуте-две: рабочая память, кратковременная и зрительная память, внимание и скорость реакции. Результаты копятся, и видно, как они меняются от тренировок, сна и времени суток.</p>
+            </div>
+            <span class="chip chip-accent" id="gm-today">—</span>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="gm-tiles"></div>
+
+            <div class="card xl:col-span-8">
+              <div class="gm-stage" id="gm-stage" aria-live="polite"></div>
+            </div>
+
+            <div class="card xl:col-span-4">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-activity"/></svg><span id="gm-side-title">Прогресс</span></div><span class="chip" id="gm-best">—</span></div>
+              <div class="relative h-[190px]"><canvas id="gm-chart" role="img" aria-label="Результаты выбранного теста по играм"></canvas></div>
+              <div class="grid grid-cols-2 gap-2 mt-4" id="gm-stats"></div>
+              <p class="text-xs text-muted mt-4 leading-relaxed" id="gm-insight">—</p>
+            </div>
+
+            <div class="xl:col-span-12">
+              <details class="science">
+                <summary><svg class="ico text-accent"><use href="#i-info"/></svg>Что измеряют тесты и что на самом деле улучшает память</summary>
+                <div class="science-body grid lg:grid-cols-2 gap-6">
+                  <div class="space-y-3">
+                    <p><b>N-back</b> — рабочая память: удерживать и обновлять последние N позиций (Kirchner, 1958). Индекс: целая часть — уровень N, дробная — точность Pr, то есть доля попаданий минус доля ложных нажатий (Snodgrass &amp; Corwin, 1988). Жать на всё подряд бесполезно: Pr будет 0.</p>
+                    <p><b>Повтор цифр</b> — объём кратковременной памяти (Miller, 1956); обратный порядок дополнительно нагружает рабочую память. <b>Блоки Корси</b> — то же для зрительно-пространственной памяти (Corsi, 1972; Kessels et al., 2000).</p>
+                    <p><b>Тест Струпа</b> — умение подавить автоматический ответ: прочитать слово мозгу проще, чем назвать цвет букв (Stroop, 1935; MacLeod, 1991). <b>Реакция и стоп</b> (Go/No-Go) — скорость реакции и умение остановить уже начатое действие (Verbruggen &amp; Logan, 2008). Время реакции из этого теста уточняет вашу личную кривую энергии.</p>
+                    <p><b>Честно о «прокачке мозга».</b> Тренировка улучшает сам тренируемый навык, но перенос на интеллект и память в жизни мета-анализы не подтверждают (Melby-Lervåg &amp; Hulme, 2013; Simons et al., 2016). Поэтому здесь тесты — зеркало: они показывают состояние мозга и его колебания. Память в жизни лучше всего улучшают сон, интервальное повторение с активным вспоминанием (карточки в Neuro-Notebook) и регулярная аэробная нагрузка (Erickson et al., 2011).</p>
+                  </div>
+                  <div>
+                    <div class="eyebrow mb-2">Источники</div>
+                    <ul class="ref-list">
+                      <li>Kirchner W. K. (1958). Age differences in short-term retention of rapidly changing information. <i>J Exp Psychol</i>, 55(4).</li>
+                      <li>Miller G. A. (1956). The magical number seven, plus or minus two. <i>Psychological Review</i>, 63(2).</li>
+                      <li>Corsi P. M. (1972). Human memory and the medial temporal region of the brain. Doctoral dissertation, McGill University.</li>
+                      <li>Kessels R. P. C. et al. (2000). The Corsi Block-Tapping Task: standardization and normative data. <i>Applied Neuropsychology</i>, 7(4).</li>
+                      <li>Stroop J. R. (1935). Studies of interference in serial verbal reactions. <i>J Exp Psychol</i>, 18(6).</li>
+                      <li>MacLeod C. M. (1991). Half a century of research on the Stroop effect: an integrative review. <i>Psychological Bulletin</i>, 109(2).</li>
+                      <li>Verbruggen F., Logan G. D. (2008). Automatic and controlled response inhibition: associative learning in the go/no-go and stop-signal paradigms. <i>J Exp Psychol: General</i>, 137(4).</li>
+                      <li>Snodgrass J. G., Corwin J. (1988). Pragmatics of measuring recognition memory: applications to dementia and amnesia. <i>J Exp Psychol: General</i>, 117(1).</li>
+                      <li>Melby-Lervåg M., Hulme C. (2013). Is working memory training effective? A meta-analytic review. <i>Developmental Psychology</i>, 49(2).</li>
+                      <li>Simons D. J. et al. (2016). Do “brain-training” programs work? <i>Psychological Science in the Public Interest</i>, 17(3).</li>
+                      <li>Erickson K. I. et al. (2011). Exercise training increases size of hippocampus and improves memory. <i>PNAS</i>, 108(7).</li>
+                    </ul>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="px-4 lg:px-8 py-6 text-xs text-muted flex flex-wrap gap-x-6 gap-y-2 border-t border-ink/5">
+        <span>NeuroFlow · когнитивная ОС · образовательный проект, не медицинское изделие</span>
+        <span class="ml-auto"><span class="kbd">Alt</span>+<span class="kbd">1…9</span>, <span class="kbd">0</span> модули · <span class="kbd">Alt</span>+<span class="kbd">B</span> Blackout</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== BLACKOUT MODE ===================== -->
+  <div id="blackout" role="dialog" aria-modal="true" aria-label="Blackout mode">
+    <div class="bo-hint">Esc — выход</div>
+    <div class="bo-phase" id="bo-phase">ФОКУС</div>
+    <div class="bo-time" id="bo-time">25:00</div>
+    <div class="bo-task" id="bo-task">Без задачи — просто глубокая работа</div>
+    <div class="bo-controls">
+      <button id="bo-pause">Пауза</button>
+      <button id="bo-exit">Выйти</button>
+    </div>
+    <div class="bo-bar" id="bo-bar" style="width:0"></div>
+  </div>
+
+  <!-- ===================== Уведомления ===================== -->
+  <div id="notif-panel" class="hidden" role="dialog" aria-label="Уведомления">
+    <div class="flex items-center justify-between mb-2"><div class="card-title text-sm"><svg class="ico"><use href="#i-bell"/></svg>Уведомления</div><button class="btn btn-sm btn-ghost" id="notif-close" aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div id="notif-list"></div>
+  </div>
+  <div id="toast-stack" aria-live="polite"></div>
+  <button id="sos-btn" class="sos-btn hidden" aria-label="SOS: справиться с тягой"><svg class="ico"><use href="#i-lifebuoy"/></svg>SOS · тяга</button>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- ===================== Скрипты (порядок важен) ===================== -->
+  <script src="js/core/utils.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/api.js"></script>
+  <script src="js/core/nlp-ru.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/idb.js"></script>
+  <script src="js/data/content.js"></script>
+  <script src="js/data/habit-presets.js"></script>
+  <script src="js/data/neuro-lexicon.js"></script>
+  <script src="js/modules/gamification.js"></script>
+  <script src="js/modules/biorhythm.js"></script>
+  <script src="js/modules/telemetry.js"></script>
+  <script src="js/modules/neuroaudio.js"></script>
+  <script src="js/modules/focus.js"></script>
+  <script src="js/modules/notebook.js"></script>
+  <script src="js/modules/feynman.js"></script>
+  <script src="js/modules/mindmap.js"></script>
+  <script src="js/modules/recovery.js"></script>
+  <script src="js/modules/habits.js"></script>
+  <script src="js/modules/journal.js"></script>
+  <script src="js/modules/games.js"></script>
+  <script src="js/modules/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

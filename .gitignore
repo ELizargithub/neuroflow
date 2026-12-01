@@ -1,0 +1,16 @@
+backend/data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Личные данные: резервные копии и выгрузки дневника не должны попасть в репозиторий
+neuroflow-backup-*.json
+neuroflow-journal-*.md
+
+# Ключи и локальные настройки
+.env
+.env.*
+.claude/settings.local.json

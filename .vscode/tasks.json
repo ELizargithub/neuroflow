@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "NeuroFlow: запустить сервер",
+      "type": "shell",
+      "command": "python backend/server.py",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "NeuroFlow: установить ИИ-зависимости",
+      "type": "shell",
+      "command": "python -m pip install -r backend/requirements.txt",
+      "problemMatcher": []
+    }
+  ]
+}

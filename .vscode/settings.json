@@ -1,0 +1,11 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.tabSize": 2,
+  "[python]": { "editor.tabSize": 4 },
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.root": "/",
+  "tailwindCSS.experimental.configFile": "tailwind.config.js",
+  "tailwindCSS.includeLanguages": { "javascript": "html" },
+  "files.exclude": { "**/__pycache__": true }
+}
