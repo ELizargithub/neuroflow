@@ -2,11 +2,18 @@
 <html lang="ru" data-theme="dawn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>NeuroFlow — когнитивная ОС</title>
   <meta name="description" content="NeuroFlow — приложение для самонаблюдения и работы мозга: сон и личная кривая энергии (модель Борбели), нейро-телеметрия, Blackout Pomodoro, Neuro-Notebook, техника Фейнмана, карты знаний, привычки и голосовой дневник.">
   <meta name="theme-color" content="#030816">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <!-- Приложение на телефоне: установка на главный экран (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NeuroFlow">
 
   <!-- Ранняя установка темы (без «вспышки» неправильных цветов) -->
   <script>
@@ -118,6 +125,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   </svg>
 
@@ -158,6 +166,7 @@
       <nav class="flex flex-col gap-1" aria-label="Модули">
         <div class="eyebrow px-3 mb-1">Командный центр</div>
         <button class="nav-btn" data-nav="dashboard"><svg class="ico"><use href="#i-grid"/></svg>Пульт</button>
+        <button class="nav-btn" data-nav="today"><svg class="ico"><use href="#i-list-checks"/></svg>Сегодня</button>
         <div class="eyebrow px-3 mt-4 mb-1">Модули</div>
         <button class="nav-btn" data-nav="bio"><svg class="ico"><use href="#i-activity"/></svg>Сон и энергия<span class="nav-num">01</span></button>
         <button class="nav-btn" data-nav="telemetry"><svg class="ico"><use href="#i-zap"/></svg>Нейро-телеметрия<span class="nav-num">02</span></button>
@@ -209,19 +218,6 @@
             <button id="btn-blackout" class="btn btn-blackout btn-sm h-9" title="BLACKOUT MODE (Alt+B)"><svg class="ico"><use href="#i-power"/></svg><span class="hidden xl:inline">BLACKOUT</span></button>
           </div>
         </div>
-        <nav id="nav-mobile" class="lg:hidden flex gap-1.5 overflow-x-auto px-4 pb-3 no-scrollbar" aria-label="Модули">
-          <button class="nav-pill" data-nav="dashboard">Пульт</button>
-          <button class="nav-pill" data-nav="bio">01 Сон</button>
-          <button class="nav-pill" data-nav="telemetry">02 Телеметрия</button>
-          <button class="nav-pill" data-nav="focus">03 Фокус</button>
-          <button class="nav-pill" data-nav="notebook">04 Notebook</button>
-          <button class="nav-pill" data-nav="feynman">05 Фейнман</button>
-          <button class="nav-pill" data-nav="mindmap">06 Mind Maps</button>
-          <button class="nav-pill" data-nav="recovery">07 Восстановление</button>
-          <button class="nav-pill" data-nav="habits">08 Привычки</button>
-          <button class="nav-pill" data-nav="journal">09 Дневник</button>
-          <button class="nav-pill" data-nav="games">10 Тренажёр</button>
-        </nav>
       </header>
 
       <main id="views" class="flex-1 px-4 py-6 lg:px-8 lg:py-8">
@@ -328,6 +324,53 @@
                 </div>
               </div>
               <div class="grid sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3" id="dash-modules"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             СЕГОДНЯ · короткие дела на 1–3 минуты (главный экран на телефоне)
+             ================================================================ -->
+        <section class="view hidden" data-view="today" id="view-today">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow" id="today-date">—</div>
+              <h2 class="view-title">Сегодня</h2>
+              <p class="view-sub">Несколько коротких дел на 1–3 минуты: отметить самочувствие, потренировать память и внимание, выдохнуть, записать мысли. Они отмечаются сами, когда вы их делаете.</p>
+            </div>
+          </div>
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="card lg:col-span-7">
+              <div class="today-hero">
+                <svg class="today-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="27"/><circle class="bar" id="today-ring-bar" cx="32" cy="32" r="27"/></svg>
+                <div class="min-w-0">
+                  <div class="metric text-2xl font-bold" id="today-count">—</div>
+                  <div class="text-sm text-muted" id="today-left">—</div>
+                  <div class="text-xs text-muted mt-1" id="today-energy">—</div>
+                </div>
+              </div>
+              <ul class="today-list" id="today-tasks" role="list"></ul>
+            </div>
+            <div class="lg:col-span-5 space-y-5">
+              <div class="card">
+                <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-calendar-check"/></svg>Привычки</div><span class="chip" id="today-habits-count">—</span></div>
+                <div class="space-y-3" id="today-habits"></div>
+              </div>
+              <div class="card hidden" id="today-install">
+                <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-download"/></svg>Приложение на телефоне</div></div>
+                <p class="text-sm leading-relaxed" id="today-install-text">—</p>
+                <button class="btn btn-primary mt-3 hidden" id="today-install-btn"><svg class="ico"><use href="#i-download"/></svg>Установить</button>
+              </div>
+              <div class="card hidden" id="today-privacy">
+                <div class="flex items-start gap-3">
+                  <span class="emo text-2xl" aria-hidden="true">🔒</span>
+                  <div>
+                    <div class="font-semibold text-sm">Записи пока не зашифрованы</div>
+                    <p class="text-xs text-muted mt-1 leading-relaxed">Включите шифрование паролем, и без него дневник и остальные данные никто не прочитает.</p>
+                    <button class="btn btn-sm mt-3" data-nav="recovery" data-today-privacy><svg class="ico"><use href="#i-lock"/></svg>Включить шифрование</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -1223,7 +1266,7 @@
 
       <footer class="px-4 lg:px-8 py-6 text-xs text-muted flex flex-wrap gap-x-6 gap-y-2 border-t border-ink/5">
         <span>NeuroFlow · когнитивная ОС · образовательный проект, не медицинское изделие</span>
-        <span class="ml-auto"><span class="kbd">Alt</span>+<span class="kbd">1…9</span>, <span class="kbd">0</span> модули · <span class="kbd">Alt</span>+<span class="kbd">B</span> Blackout · <span class="kbd">Alt</span>+<span class="kbd">L</span> замок</span>
+        <span class="ml-auto"><span class="kbd">Alt</span>+<span class="kbd">1…9</span>, <span class="kbd">0</span> модули · <span class="kbd">Alt</span>+<span class="kbd">B</span> Blackout · <span class="kbd">Alt</span>+<span class="kbd">T</span> сегодня · <span class="kbd">Alt</span>+<span class="kbd">L</span> замок</span>
       </footer>
     </div>
   </div>
@@ -1246,6 +1289,31 @@
     <div class="flex items-center justify-between mb-2"><div class="card-title text-sm"><svg class="ico"><use href="#i-bell"/></svg>Уведомления</div><button class="btn btn-sm btn-ghost" id="notif-close" aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <div id="notif-list"></div>
   </div>
+  <!-- ===================== Нижняя панель на телефоне и планшете ===================== -->
+  <nav id="tabbar" aria-label="Основные разделы">
+    <button class="tab-btn" data-nav="today"><svg class="ico"><use href="#i-list-checks"/></svg><span>Сегодня</span></button>
+    <button class="tab-btn" data-nav="bio"><svg class="ico"><use href="#i-moon"/></svg><span>Сон</span></button>
+    <button class="tab-btn" data-nav="games"><svg class="ico"><use href="#i-puzzle"/></svg><span>Тренажёр</span></button>
+    <button class="tab-btn" data-nav="journal"><svg class="ico"><use href="#i-mic"/></svg><span>Дневник</span></button>
+    <button class="tab-btn" id="tab-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><svg class="ico"><use href="#i-grid"/></svg><span>Ещё</span></button>
+  </nav>
+  <div id="more-sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Все разделы">
+    <div class="more-back" data-more-close></div>
+    <div class="more-panel">
+      <div class="more-grip" aria-hidden="true"></div>
+      <div class="more-grid">
+        <button class="more-item" data-nav="dashboard"><svg class="ico"><use href="#i-grid"/></svg><span>Пульт</span></button>
+        <button class="more-item" data-nav="telemetry"><svg class="ico"><use href="#i-zap"/></svg><span>Телеметрия</span></button>
+        <button class="more-item" data-nav="focus"><svg class="ico"><use href="#i-timer"/></svg><span>Фокус</span></button>
+        <button class="more-item" data-nav="notebook"><svg class="ico"><use href="#i-book"/></svg><span>Notebook</span></button>
+        <button class="more-item" data-nav="feynman"><svg class="ico"><use href="#i-bulb"/></svg><span>Фейнман</span></button>
+        <button class="more-item" data-nav="mindmap"><svg class="ico"><use href="#i-network"/></svg><span>Mind Maps</span></button>
+        <button class="more-item" data-nav="recovery"><svg class="ico"><use href="#i-wind"/></svg><span>Восстановление</span></button>
+        <button class="more-item" data-nav="habits"><svg class="ico"><use href="#i-calendar-check"/></svg><span>Привычки</span></button>
+        <button class="more-item" data-more-close><svg class="ico"><use href="#i-x"/></svg><span>Закрыть</span></button>
+      </div>
+    </div>
+  </div>
   <div id="toast-stack" aria-live="polite"></div>
   <button id="sos-btn" class="sos-btn hidden" aria-label="SOS: справиться с тягой"><svg class="ico"><use href="#i-lifebuoy"/></svg>SOS · тяга</button>
   <canvas id="confetti" aria-hidden="true"></canvas>
@@ -1258,6 +1326,7 @@
   <script src="js/core/nlp-ru.js"></script>
   <script src="js/core/ui.js"></script>
   <script src="js/core/idb.js"></script>
+  <script src="js/core/pwa.js"></script>
   <script src="js/data/content.js"></script>
   <script src="js/data/habit-presets.js"></script>
   <script src="js/data/neuro-lexicon.js"></script>
@@ -1274,6 +1343,7 @@
   <script src="js/modules/journal.js"></script>
   <script src="js/modules/games.js"></script>
   <script src="js/modules/privacy.js"></script>
+  <script src="js/modules/today.js"></script>
   <script src="js/modules/dashboard.js"></script>
   <script src="js/app.js"></script>
 </body>

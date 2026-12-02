@@ -704,7 +704,7 @@
     core, GAMES, ORDER,
     get timeScale() { return timeScale; },
     set timeScale(v) { timeScale = U.clamp(+v || 1, 0.05, 1); },
-    open, renderDash,
+    open, renderDash, todayGame, playedToday,
 
     /** Напоминание о тренировке дня, если сегодня ещё не играли. */
     events() {

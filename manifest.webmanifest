@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "NeuroFlow — сон, память и внимание",
+  "short_name": "NeuroFlow",
+  "description": "Самонаблюдение и тренировка мозга: личная кривая энергии, тренажёр памяти и реакции, карты знаний, привычки и голосовой дневник. Данные остаются на устройстве.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#030816",
+  "theme_color": "#030816",
+  "categories": ["health", "education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Сегодня", "short_name": "Сегодня", "url": "./#today", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Тренажёр мозга", "short_name": "Тренажёр", "url": "./#games", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Голосовой дневник", "short_name": "Дневник", "url": "./#journal", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

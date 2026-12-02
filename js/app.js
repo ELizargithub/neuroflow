@@ -7,14 +7,18 @@
   'use strict';
 
   const U = NF.utils;
-  const VIEWS = ['dashboard', 'bio', 'telemetry', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games'];
+  // Порядок важен для Alt+1…9 и Alt+0, поэтому новые виды добавляем в конец
+  const VIEWS = ['dashboard', 'bio', 'telemetry', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'today'];
   // Какие модули «оживают» при показе вида
   const HOOKS = {
     dashboard: ['dashboard'], bio: ['bio'], telemetry: ['telemetry'], focus: ['focus', 'audio'],
     notebook: ['notebook'], feynman: ['feynman'], mindmap: ['mindmap'], recovery: ['recovery', 'game', 'privacy'],
-    habits: ['habits'], journal: ['journal'], games: ['games']
+    habits: ['habits'], journal: ['journal'], games: ['games'], today: ['today']
   };
-  const INIT_ORDER = ['bio', 'game', 'telemetry', 'audio', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'privacy', 'dashboard'];
+  const INIT_ORDER = ['bio', 'game', 'telemetry', 'audio', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'privacy', 'today', 'dashboard'];
+  // Вкладки нижней панели на телефоне; остальные разделы — в листе «Ещё»
+  const TABS = ['today', 'bio', 'games', 'journal'];
+  const PHONE = '(max-width: 1023.98px)';
 
   const app = { current: null, VIEWS };
 
@@ -23,22 +27,19 @@
     U.$$('.view').forEach(v => v.classList.toggle('hidden', v.dataset.view !== view));
     U.$$('[data-nav]').forEach(b => {
       const on = b.dataset.nav === view;
-      if (b.classList.contains('nav-btn') || b.classList.contains('nav-pill')) {
+      if (b.matches('.nav-btn, .tab-btn, .more-item')) {
         b.classList.toggle('active', on);
         if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       }
     });
+    const more = U.byId('tab-more');
+    if (more) more.classList.toggle('active', !TABS.includes(view));
     const changed = app.current !== view;
     app.current = view;
     NF.store.s.meta.lastView = view;
     NF.store.save();
     if (!opts.noHash && location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
     if (changed) window.scrollTo({ top: 0, behavior: opts.smooth === false ? 'auto' : 'smooth' });
-    const nav = U.byId('nav-mobile');
-    const pill = U.$(`#nav-mobile [data-nav="${view}"]`);
-    if (nav && pill && nav.offsetParent !== null) {
-      nav.scrollTo({ left: pill.offsetLeft - nav.clientWidth / 2 + pill.clientWidth / 2, behavior: 'smooth' });
-    }
     (HOOKS[view] || []).forEach(k => {
       try { if (NF[k] && NF[k].onShow) NF[k].onShow(); } catch (e) { console.error(`[NeuroFlow] onShow ${k}`, e); }
     });
@@ -93,6 +94,28 @@
       title: 'NeuroFlow открыт в двух вкладках', icon: '🔄', timeout: 15000,
       action: { label: 'Обновить', onClick: () => location.reload() }
     });
+  }
+
+  /* ---------- Телефон: нижняя панель и лист «Ещё» ---------- */
+  function initTabbar() {
+    const sheet = U.byId('more-sheet'), more = U.byId('tab-more');
+    if (!sheet || !more) return;
+    const open = on => {
+      sheet.classList.toggle('hidden', !on);
+      more.setAttribute('aria-expanded', String(on));
+      if (on) { const f = sheet.querySelector('.more-item'); if (f) f.focus({ preventScroll: true }); }
+    };
+    more.addEventListener('click', () => open(sheet.classList.contains('hidden')));
+    sheet.addEventListener('click', e => { if (e.target.closest('[data-more-close]')) open(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.classList.contains('hidden')) open(false); });
+    NF.bus.on('view:changed', () => open(false));
+  }
+
+  // Цвет строки состояния и шапки браузера на телефоне — по фону текущей темы
+  function syncThemeColor() {
+    const meta = U.$('meta[name="theme-color"]');
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--nf-bg0').trim();
+    if (meta && v) meta.setAttribute('content', `rgb(${v.split(/\s+/).join(', ')})`);
   }
 
   /* ---------- Фоновая «нейросеть» ---------- */
@@ -182,6 +205,7 @@
         }
         if (e.code === 'KeyB') { e.preventDefault(); NF.focus.toggleBlackout(); }
         if (e.code === 'KeyG') { e.preventDefault(); app.go('games'); }
+        if (e.code === 'KeyT') { e.preventDefault(); app.go('today'); }
         if (e.code === 'KeyL' && NF.store.isEncrypted()) { e.preventDefault(); NF.privacy.lockNow(); }
       }
     });
@@ -190,13 +214,19 @@
     NF.bus.on('api:status', renderBackend);
     NF.bus.on('store:external', () => { externalPending = true; warnExternal(); });
     document.addEventListener('visibilitychange', warnExternal);
+    NF.bus.on('theme:changed', syncThemeColor);
     renderHUD();
     tickClock();
     setInterval(tickClock, 1000);
     initBackground();
+    initTabbar();
+    syncThemeColor();
 
+    // На телефоне приложение открывается на «Сегодня», на компьютере — там, где вы остановились
     const fromHash = location.hash.slice(1);
-    app.go(VIEWS.includes(fromHash) ? fromHash : NF.store.s.meta.lastView || 'dashboard', { noHash: !VIEWS.includes(fromHash), smooth: false });
+    const start = VIEWS.includes(fromHash) ? fromHash
+      : window.matchMedia(PHONE).matches ? 'today' : NF.store.s.meta.lastView || 'dashboard';
+    app.go(start, { noHash: !VIEWS.includes(fromHash), smooth: false });
     NF.game.startScheduler();
     NF.api.detect();
 

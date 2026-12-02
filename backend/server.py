@@ -280,6 +280,8 @@ class Handler(SimpleHTTPRequestHandler):
         ".json": "application/json; charset=utf-8",
         ".svg": "image/svg+xml",
         ".md": "text/markdown; charset=utf-8",
+        ".webmanifest": "application/manifest+json; charset=utf-8",
+        ".png": "image/png",
     }
 
     def __init__(self, *args, **kwargs):
@@ -332,8 +334,10 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/state":
                 return self.send_json({"state": load_state()})
             return self.send_json({"error": "not found"}, 404)
-        if path.startswith("/backend/"):
-            return self.send_error(404)  # исходники и данные бэкенда не раздаём
+        if path.startswith("/backend/") or "/." in path:
+            return self.send_error(404)  # исходники и данные бэкенда, .git и прочие служебные папки не раздаём
+        if not self._host_ok():
+            return self.send_error(403)  # чужой Host — DNS-rebinding: страницы приложения отдаём только своим адресам
         return super().do_GET()
 
     def do_POST(self):

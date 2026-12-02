@@ -84,10 +84,11 @@
         action: opts.view ? { label: opts.actionLabel || 'Открыть', onClick: () => NF.app.go(opts.view) } : null
       });
       if (n.enabled && notify.supported() && Notification.permission === 'granted' && (opts.force || !document.hasFocus())) {
-        try {
-          const sys = new Notification(title, { body, tag: 'nf-' + id, icon: ICON });
-          sys.onclick = () => { window.focus(); if (opts.view) NF.app.go(opts.view); sys.close(); };
-        } catch (e) { /* некоторые браузеры требуют ServiceWorker — тост уже показан */ }
+        // через service worker: на Android обычный new Notification() запрещён
+        const icon = /^https?:$/.test(location.protocol) ? 'icons/icon-192.png' : ICON;
+        Promise.resolve()
+          .then(() => NF.pwa.notify(title, { body, tag: 'nf-' + id, icon, view: opts.view }))
+          .catch(() => { /* системное уведомление не показалось — тост уже на экране */ });
       }
       NF.bus.emit('notify:new');
       return true;

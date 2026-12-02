@@ -433,7 +433,9 @@
   }
 
   function checkinButtons() {
-    return ALERT.map(a => `<button class="checkin-btn" data-checkin="${a.v}" title="${a.name}"><span class="emo">${a.icon}</span><span>${a.name}</span></button>`).join('');
+    // длинное слово получает мягкий перенос: на узком телефоне «Нормально» иначе вылезает за кнопку
+    const label = n => (/^\S{8,}$/.test(n) ? n.slice(0, 3) + '­' + n.slice(3) : n);
+    return ALERT.map(a => `<button class="checkin-btn" data-checkin="${a.v}" title="${a.name}"><span class="emo">${a.icon}</span><span>${label(a.name)}</span></button>`).join('');
   }
 
   function personalStatus() {
