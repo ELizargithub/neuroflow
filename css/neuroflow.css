@@ -720,3 +720,67 @@ body.nf-locked > :not(#lock) { visibility: hidden !important; }
 .more-item.active { border-color: rgb(var(--nf-accent) / .5); background: rgb(var(--nf-accent) / .1); }
 @keyframes sheetUp { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .more-panel, .more-back { animation: none; } .today-ring .bar { transition: none; } }
+
+/* ==========================================================================
+   Трекер месяца: сетка привычек, графики сна и настроения, быстрый ввод
+   ========================================================================== */
+.month-motto { display: block; width: 100%; margin-top: .45rem; padding: .2rem 0; background: transparent; border: 0; border-bottom: 1px dashed rgb(var(--nf-ink) / .15); color: rgb(var(--nf-ink) / .85); font-size: .92rem; font-style: italic; }
+.month-motto::placeholder { color: rgb(var(--nf-muted) / .7); }
+.month-motto:focus { outline: none; border-bottom-color: rgb(var(--nf-accent) / .7); }
+
+.month-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -.25rem; padding: 0 .25rem .25rem; }
+.mg { border-collapse: separate; border-spacing: 2px; font-size: .74rem; }
+.mg th, .mg td { padding: 0; text-align: center; }
+.mg-name { position: sticky; left: 0; z-index: 1; min-width: 9.5rem; max-width: 12rem; padding: 0 .5rem 0 0 !important; text-align: left !important; background: rgb(var(--nf-bg1)); }
+th.mg-name { font-weight: 600; }
+tbody .mg-name { display: flex; align-items: center; gap: .4rem; height: 28px; }
+.mg-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-d { min-width: 28px; height: 24px; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: rgb(var(--nf-muted)); border-radius: 6px; }
+.mg-d.we { color: rgb(var(--nf-ink) / .55); }
+.mg-d.today { color: rgb(var(--nf-bg0)); background: rgb(var(--nf-accent)); }
+.mg-c { width: 28px; height: 28px; }
+.mg-btn { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-size: .9rem; font-weight: 800; line-height: 1; background: rgb(var(--nf-ink) / .045); border: 1px solid transparent; transition: background .15s, transform .1s; }
+.mg-c.we .mg-btn { background: rgb(var(--nf-ink) / .07); }
+.mg-btn:not(:disabled):hover { border-color: rgb(var(--nf-accent) / .5); }
+.mg-btn:not(:disabled):active { transform: scale(.92); }
+.mg-c.done .mg-btn { color: rgb(var(--nf-good)); background: rgb(var(--nf-good) / .14); }
+.mg-c.miss .mg-btn { color: rgb(var(--nf-bad) / .85); background: rgb(var(--nf-bad) / .08); }
+.mg-c.part .mg-btn { color: rgb(var(--nf-warn)); background: rgb(var(--nf-warn) / .12); }
+.mg-c.future .mg-btn { background: transparent; border: 1px dashed rgb(var(--nf-ink) / .08); cursor: default; }
+.mg-c.today .mg-btn { border-color: rgb(var(--nf-accent) / .6); }
+.mg-sum { min-width: 3.2rem; padding-left: .4rem !important; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: rgb(var(--nf-muted)); }
+
+.month-chart { position: relative; height: 220px; }
+@media (max-width: 520px) { .month-chart { height: 190px; } }
+
+.trk-quick { display: grid; gap: .55rem; }
+.trk-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.trk-lab { width: 6.2rem; flex-shrink: 0; font-size: .78rem; font-weight: 600; color: rgb(var(--nf-muted)); }
+.trk-btns { display: flex; gap: .35rem; flex-wrap: wrap; }
+.trk-btn { min-width: 2.6rem; height: 2.3rem; padding: 0 .55rem; border-radius: 11px; font-size: .8rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: rgb(var(--nf-ink) / .85); background: rgb(var(--nf-ink) / .05); border: 1px solid rgb(var(--nf-ink) / .1); transition: background .15s, border-color .15s, transform .1s; }
+.trk-btn .emo { font-size: 1.15rem; }
+.trk-btn:hover { border-color: rgb(var(--nf-accent) / .5); }
+.trk-btn:active { transform: scale(.95); }
+.trk-btn.on { color: rgb(var(--nf-bg0)); background: rgb(var(--nf-accent)); border-color: transparent; }
+@media (max-width: 520px) { .trk-lab { width: 100%; } .trk-btn { min-width: 2.35rem; padding: 0 .4rem; } }
+
+.pick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: .4rem; }
+.pick-btn { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .65rem .2rem; border-radius: 14px; font-size: .72rem; font-weight: 600; color: rgb(var(--nf-muted)); background: rgb(var(--nf-ink) / .04); border: 1px solid rgb(var(--nf-ink) / .1); }
+.pick-btn .emo { font-size: 1.5rem; line-height: 1; }
+.pick-num { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700; color: rgb(var(--nf-ink)); }
+.pick-btn:hover { border-color: rgb(var(--nf-accent) / .55); color: rgb(var(--nf-ink)); }
+.pick-btn.on { border-color: rgb(var(--nf-accent)); background: rgb(var(--nf-accent) / .14); color: rgb(var(--nf-ink)); }
+.sleep-fine { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.sleep-fine output { min-width: 5.5rem; text-align: center; font-size: 1.5rem; font-weight: 700; }
+
+.more-top { position: relative; height: 1.6rem; margin-bottom: .4rem; }
+.more-top .more-grip { position: absolute; left: 50%; top: .4rem; transform: translateX(-50%); margin: 0; }
+.more-x { position: absolute; right: -.25rem; top: -.2rem; width: 32px; height: 32px; }
+/* на компьютере месяц помещается целиком, как на бумаге: дни делят ширину поровну */
+@media (min-width: 1024px) {
+  .mg { width: 100%; table-layout: fixed; }
+  th.mg-name { width: 8.5rem; min-width: 0; }
+  th.mg-sum { width: 3rem; }
+  .mg-d, .mg-c { min-width: 0; width: auto; }
+  .mg-btn { width: 100%; height: 26px; font-size: .8rem; }
+}

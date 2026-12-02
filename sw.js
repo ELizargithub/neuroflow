@@ -8,7 +8,7 @@
    ========================================================================== */
 'use strict';
 
-const VERSION = 'nf-5.0.0';
+const VERSION = 'nf-5.1.0';
 const SHELL = VERSION + '-shell';
 const CDN = VERSION + '-cdn';
 const NET_TIMEOUT = 4000;
@@ -23,7 +23,7 @@ const FILES = [
   'js/modules/gamification.js', 'js/modules/biorhythm.js', 'js/modules/telemetry.js', 'js/modules/neuroaudio.js',
   'js/modules/focus.js', 'js/modules/notebook.js', 'js/modules/feynman.js', 'js/modules/mindmap.js',
   'js/modules/recovery.js', 'js/modules/habits.js', 'js/modules/journal.js', 'js/modules/games.js',
-  'js/modules/privacy.js', 'js/modules/today.js', 'js/modules/dashboard.js', 'js/app.js'
+  'js/modules/privacy.js', 'js/modules/month.js', 'js/modules/today.js', 'js/modules/dashboard.js', 'js/app.js'
 ];
 const LIBS = [
   'https://cdn.tailwindcss.com/3.4.16',

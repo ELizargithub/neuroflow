@@ -219,11 +219,11 @@
     if (!wrap) return;
     const act = NF.store.s.activity || {};
     const yr = new Date().getFullYear();
-    const score = a => (a.focus || 0) / 25 + (a.journal || 0) + (a.breath || 0) + (a.cards || 0) / 10 + (a.pvt || 0) + (a.habits || 0) * 0.5 + (a.checkin || 0) * 0.25 + (a.games || 0);
+    const score = a => (a.focus || 0) / 25 + (a.journal || 0) + (a.breath || 0) + (a.cards || 0) / 10 + (a.pvt || 0) + (a.habits || 0) * 0.5 + (a.checkin || 0) * 0.25 + (a.games || 0) + (a.tracker || 0) * 0.25;
     let activeDays = 0;
     Object.keys(act).forEach(k => { if (k.startsWith(yr + '-') && score(act[k]) > 0) activeDays++; });
     U.setText('dash-activity-sum', `${activeDays} ${U.plural(activeDays, 'активный день', 'активных дня', 'активных дней')} в ${yr}`);
-    const NAMES = { focus: ['фокус', ' мин'], breath: ['дыхание', ''], cards: ['карточки', ''], pvt: ['PVT', ''], journal: ['дневник', ''], habits: ['привычки', ''], checkin: ['отметки', ''], games: ['тренажёр', ''] };
+    const NAMES = { focus: ['фокус', ' мин'], breath: ['дыхание', ''], cards: ['карточки', ''], pvt: ['PVT', ''], journal: ['дневник', ''], habits: ['привычки', ''], checkin: ['отметки', ''], games: ['тренажёр', ''], tracker: ['трекер', ''] };
     wrap.innerHTML = NF.ui.heatmap({
       year: yr,
       levelOf: k => { const a = act[k]; if (!a) return 'hm-0'; const s = score(a); return s <= 0 ? 'hm-0' : s <= 1 ? 'hm-1' : s <= 2.5 ? 'hm-2' : s <= 5 ? 'hm-3' : 'hm-4'; },

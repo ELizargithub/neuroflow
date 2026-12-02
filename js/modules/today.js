@@ -22,6 +22,14 @@
       why: 'Отметки самочувствия подстраивают кривую энергии под вас.'
     },
     {
+      id: 'tracker', icon: '📒', min: 0.2, time: '10 сек',
+      title: 'Сон и настроение',
+      why: 'Две отметки в день — и в трекере месяца видно, как сон влияет на настроение.',
+      done: () => NF.month.filled(U.todayKey()),
+      runLabel: 'Месяц',
+      run: () => NF.app.go('month')
+    },
+    {
       id: 'games', icon: '🧩', min: 2, time: '≈ 2 мин',
       title: () => 'Тренировка: ' + game().name,
       why: () => game().skill + '.',
@@ -67,6 +75,14 @@
           ? { text: `Сегодня ${n} ${U.plural(n, 'отметка', 'отметки', 'отметок')}. Лучше 2–3 в разное время дня.` }
           : { text: 'Утром, днём и вечером: так модель точнее.', now: true };
       }
+      case 'tracker': {
+        const k = U.todayKey();
+        const s = NF.month.sleepOf(k), md = S().tracker.mood[k];
+        if (s == null && md == null) return { text: 'Сон — за прошлую ночь, его проще отметить утром.', now: t < m.wake + 4 };
+        if (s == null) return { text: 'Осталось отметить, сколько вы спали прошлой ночью.' };
+        if (md == null) return { text: 'Осталось отметить настроение — честнее ближе к вечеру.', now: m.dlmo != null && t >= m.dlmo - 2 };
+        return { text: 'Отмечено. Месяц целиком — в трекере.' };
+      }
       case 'games': {
         const peaks = [w.peak1, w.peak2].filter(Boolean);
         if (peaks.some(p => t >= p.start && t <= p.end)) return { text: 'Сейчас пик бдительности — лучшее время.', now: true };
@@ -99,7 +115,7 @@
     if (!U.byId('view-today')) return;
     const a = act();
     const list = TASKS.filter(tk => !tk.show || tk.show())
-      .map(tk => ({ tk, done: (a[tk.id] || 0) > 0, h: hint(tk.id) }));
+      .map(tk => ({ tk, done: tk.done ? tk.done() : (a[tk.id] || 0) > 0, h: hint(tk.id) }));
     // сделанное — вниз, а из несделанного вперёд то, для чего сейчас самое время
     list.sort((x, y) => (x.done - y.done) || ((y.h.now && !y.done ? 1 : 0) - (x.h.now && !x.done ? 1 : 0)));
 
@@ -123,8 +139,9 @@
           ${h.text ? `<div class="today-hint${h.now && !done ? ' now' : ''}">${U.escape(h.text)}</div>` : ''}
           <span class="sr-only">${done ? 'Сделано.' : 'Не сделано.'}</span>
         </div>
-        ${tk.run ? `<button class="btn btn-sm ${done ? '' : 'btn-primary'} today-go" data-today-run="${tk.id}">${done ? 'Ещё раз' : 'Начать'}</button>` : ''}
+        ${tk.run ? `<button class="btn btn-sm ${done || tk.runLabel ? '' : 'btn-primary'} today-go" data-today-run="${tk.id}">${tk.runLabel || (done ? 'Ещё раз' : 'Начать')}</button>` : ''}
         ${tk.id === 'checkin' ? `<div class="checkin-row today-checkin">${NF.bio.checkinButtons()}</div>` : ''}
+        ${tk.id === 'tracker' ? `<div class="today-checkin">${NF.month.quickHTML()}</div>` : ''}
       </li>`).join('');
 
     // все дела дня закрыты прямо сейчас — маленький праздник, но не при каждом открытии экрана
@@ -175,6 +192,7 @@
     init() {
       const root = U.byId('view-today');
       root.addEventListener('click', e => {
+        if (NF.month && NF.month.handleQuick(e)) return;
         const run = e.target.closest('[data-today-run]');
         if (run) { const tk = TASKS.find(t => t.id === run.dataset.todayRun); if (tk && tk.run) tk.run(); return; }
         const ch = e.target.closest('[data-checkin]');
@@ -187,7 +205,7 @@
         }
       });
       ['activity:changed', 'checkin:changed', 'habits:changed', 'bio:updated', 'cards:changed', 'journal:changed',
-        'games:changed', 'day:changed', 'tick:minute', 'pwa:changed', 'privacy:changed']
+        'games:changed', 'day:changed', 'tick:minute', 'pwa:changed', 'privacy:changed', 'tracker:changed']
         .forEach(ev => NF.bus.on(ev, () => { if (NF.app.current === 'today') render(); }));
     },
     onShow: render

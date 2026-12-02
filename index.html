@@ -125,6 +125,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></symbol>
     <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   </svg>
@@ -167,6 +168,7 @@
         <div class="eyebrow px-3 mb-1">Командный центр</div>
         <button class="nav-btn" data-nav="dashboard"><svg class="ico"><use href="#i-grid"/></svg>Пульт</button>
         <button class="nav-btn" data-nav="today"><svg class="ico"><use href="#i-list-checks"/></svg>Сегодня</button>
+        <button class="nav-btn" data-nav="month"><svg class="ico"><use href="#i-calendar-days"/></svg>Месяц</button>
         <div class="eyebrow px-3 mt-4 mb-1">Модули</div>
         <button class="nav-btn" data-nav="bio"><svg class="ico"><use href="#i-activity"/></svg>Сон и энергия<span class="nav-num">01</span></button>
         <button class="nav-btn" data-nav="telemetry"><svg class="ico"><use href="#i-zap"/></svg>Нейро-телеметрия<span class="nav-num">02</span></button>
@@ -372,6 +374,57 @@
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             МЕСЯЦ · трекер в духе бумажного bullet journal
+             ================================================================ -->
+        <section class="view hidden" data-view="month" id="view-month">
+          <div class="view-head">
+            <div class="min-w-0 flex-1">
+              <div class="eyebrow">Трекер месяца</div>
+              <h2 class="view-title" id="month-title">—</h2>
+              <input class="month-motto" id="month-motto" maxlength="80" placeholder="Девиз месяца…" title="Например, «каждый день на 1% лучше»" aria-label="Девиз месяца">
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="icon-btn" id="month-prev" aria-label="Предыдущий месяц"><svg class="ico"><use href="#i-chevron-left"/></svg></button>
+              <button class="btn btn-sm hidden" id="month-today">Этот месяц</button>
+              <button class="icon-btn" id="month-next" aria-label="Следующий месяц"><svg class="ico"><use href="#i-chevron"/></svg></button>
+            </div>
+          </div>
+
+          <div class="card mb-5 hidden" id="month-quick">
+            <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-list-checks"/></svg>Сегодня</div><span class="text-xs text-muted">сон — за прошлую ночь</span></div>
+            <div id="month-quick-body"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-calendar-check"/></svg>Привычки по дням</div><span class="chip" id="month-habits-sum">—</span></div>
+            <div class="month-grid-wrap" id="month-grid"></div>
+            <p class="text-[11px] text-muted mt-3">Нажмите на клетку, чтобы отметить день: ✓ — сделано, ✗ — пропуск, ◐ — частично.</p>
+          </div>
+
+          <div class="grid lg:grid-cols-2 gap-5 mt-5">
+            <div class="card">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-moon"/></svg>Сон, часов за ночь</div><button class="btn btn-sm" data-month-add="sleep">Отметить день</button></div>
+              <div class="month-chart"><canvas id="month-sleep" role="img" aria-label="График сна по дням месяца; значения — в списке ниже"></canvas></div>
+              <p class="month-nochart hidden text-sm text-muted">График не загрузился (нужен Chart.js). Значения по дням доступны в списке для экранного диктора.</p>
+              <p class="text-xs text-muted mt-3 leading-relaxed" id="month-sleep-sum">—</p>
+              <ul class="sr-only" id="month-sleep-list" aria-label="Сон по дням"></ul>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-sun"/></svg>Настроение</div><button class="btn btn-sm" data-month-add="mood">Отметить день</button></div>
+              <div class="month-chart"><canvas id="month-mood" role="img" aria-label="График настроения по дням месяца; значения — в списке ниже"></canvas></div>
+              <p class="month-nochart hidden text-sm text-muted">График не загрузился (нужен Chart.js). Значения по дням доступны в списке для экранного диктора.</p>
+              <p class="text-xs text-muted mt-3 leading-relaxed" id="month-mood-sum">—</p>
+              <ul class="sr-only" id="month-mood-list" aria-label="Настроение по дням"></ul>
+            </div>
+          </div>
+
+          <div class="card mt-5">
+            <div class="card-head"><div class="card-title"><svg class="ico"><use href="#i-sparkles"/></svg>Сон и настроение вместе</div></div>
+            <p class="text-sm leading-relaxed" id="month-insight">—</p>
           </div>
         </section>
 
@@ -1266,7 +1319,7 @@
 
       <footer class="px-4 lg:px-8 py-6 text-xs text-muted flex flex-wrap gap-x-6 gap-y-2 border-t border-ink/5">
         <span>NeuroFlow · когнитивная ОС · образовательный проект, не медицинское изделие</span>
-        <span class="ml-auto"><span class="kbd">Alt</span>+<span class="kbd">1…9</span>, <span class="kbd">0</span> модули · <span class="kbd">Alt</span>+<span class="kbd">B</span> Blackout · <span class="kbd">Alt</span>+<span class="kbd">T</span> сегодня · <span class="kbd">Alt</span>+<span class="kbd">L</span> замок</span>
+        <span class="ml-auto"><span class="kbd">Alt</span>+<span class="kbd">1…9</span>, <span class="kbd">0</span> модули · <span class="kbd">Alt</span>+<span class="kbd">B</span> Blackout · <span class="kbd">Alt</span>+<span class="kbd">T</span> сегодня · <span class="kbd">Alt</span>+<span class="kbd">M</span> месяц ·<span class="kbd">Alt</span>+<span class="kbd">L</span> замок</span>
       </footer>
     </div>
   </div>
@@ -1292,7 +1345,7 @@
   <!-- ===================== Нижняя панель на телефоне и планшете ===================== -->
   <nav id="tabbar" aria-label="Основные разделы">
     <button class="tab-btn" data-nav="today"><svg class="ico"><use href="#i-list-checks"/></svg><span>Сегодня</span></button>
-    <button class="tab-btn" data-nav="bio"><svg class="ico"><use href="#i-moon"/></svg><span>Сон</span></button>
+    <button class="tab-btn" data-nav="month"><svg class="ico"><use href="#i-calendar-days"/></svg><span>Месяц</span></button>
     <button class="tab-btn" data-nav="games"><svg class="ico"><use href="#i-puzzle"/></svg><span>Тренажёр</span></button>
     <button class="tab-btn" data-nav="journal"><svg class="ico"><use href="#i-mic"/></svg><span>Дневник</span></button>
     <button class="tab-btn" id="tab-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><svg class="ico"><use href="#i-grid"/></svg><span>Ещё</span></button>
@@ -1300,9 +1353,13 @@
   <div id="more-sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Все разделы">
     <div class="more-back" data-more-close></div>
     <div class="more-panel">
-      <div class="more-grip" aria-hidden="true"></div>
+      <div class="more-top">
+        <div class="more-grip" aria-hidden="true"></div>
+        <button class="icon-btn more-x" data-more-close aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+      </div>
       <div class="more-grid">
         <button class="more-item" data-nav="dashboard"><svg class="ico"><use href="#i-grid"/></svg><span>Пульт</span></button>
+        <button class="more-item" data-nav="bio"><svg class="ico"><use href="#i-moon"/></svg><span>Сон и энергия</span></button>
         <button class="more-item" data-nav="telemetry"><svg class="ico"><use href="#i-zap"/></svg><span>Телеметрия</span></button>
         <button class="more-item" data-nav="focus"><svg class="ico"><use href="#i-timer"/></svg><span>Фокус</span></button>
         <button class="more-item" data-nav="notebook"><svg class="ico"><use href="#i-book"/></svg><span>Notebook</span></button>
@@ -1310,7 +1367,6 @@
         <button class="more-item" data-nav="mindmap"><svg class="ico"><use href="#i-network"/></svg><span>Mind Maps</span></button>
         <button class="more-item" data-nav="recovery"><svg class="ico"><use href="#i-wind"/></svg><span>Восстановление</span></button>
         <button class="more-item" data-nav="habits"><svg class="ico"><use href="#i-calendar-check"/></svg><span>Привычки</span></button>
-        <button class="more-item" data-more-close><svg class="ico"><use href="#i-x"/></svg><span>Закрыть</span></button>
       </div>
     </div>
   </div>
@@ -1343,6 +1399,7 @@
   <script src="js/modules/journal.js"></script>
   <script src="js/modules/games.js"></script>
   <script src="js/modules/privacy.js"></script>
+  <script src="js/modules/month.js"></script>
   <script src="js/modules/today.js"></script>
   <script src="js/modules/dashboard.js"></script>
   <script src="js/app.js"></script>

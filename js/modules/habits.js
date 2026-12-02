@@ -994,6 +994,25 @@
       else if (H().timer && H().timer.habitId === h.id && anchor.dataset.act === 'today') stopTimer();
       else logPopover(h, anchor, U.todayKey());
     },
+    /** Трекер месяца: доля выполнения за день (1 — сделано, 0 — нет), null — привычки в этот день ещё не было. */
+    dayState(id, key) {
+      const h = byId(id);
+      if (!h) return null;
+      const day = parseKey(key).getTime();
+      if (h.kind === 'quit') return day < dayStart(h.quitAt) ? null : (isDone(h, key) ? 1 : 0);
+      const v = buildValue(h, key);
+      // отметки задним числом (до даты создания) тоже показываем, а пустые дни до создания — нет
+      if (h.created && day < dayStart(h.created) && !v) return null;
+      return h.unit === 'check' ? (v > 0 ? 1 : 0) : Math.min(1, v / (h.goal || 1));
+    },
+    /** Трекер месяца: касание клетки. Галочку ставим или снимаем сразу, для количества, минут и отказа — привычное окошко. */
+    dayAction(id, key, anchor) {
+      const h = byId(id);
+      if (!h || key > U.todayKey()) return;
+      if (h.kind === 'quit') quitPopover(h, anchor, key);
+      else if (h.unit === 'check' && !h.auto) setValue(h, key, buildValue(h, key) ? 0 : 1);
+      else logPopover(h, anchor, key);
+    },
     events() {
       const m = NF.bio && NF.bio.model;
       if (!m) return [];

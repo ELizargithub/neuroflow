@@ -8,16 +8,16 @@
 
   const U = NF.utils;
   // Порядок важен для Alt+1…9 и Alt+0, поэтому новые виды добавляем в конец
-  const VIEWS = ['dashboard', 'bio', 'telemetry', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'today'];
+  const VIEWS = ['dashboard', 'bio', 'telemetry', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'today', 'month'];
   // Какие модули «оживают» при показе вида
   const HOOKS = {
     dashboard: ['dashboard'], bio: ['bio'], telemetry: ['telemetry'], focus: ['focus', 'audio'],
     notebook: ['notebook'], feynman: ['feynman'], mindmap: ['mindmap'], recovery: ['recovery', 'game', 'privacy'],
-    habits: ['habits'], journal: ['journal'], games: ['games'], today: ['today']
+    habits: ['habits'], journal: ['journal'], games: ['games'], today: ['today'], month: ['month']
   };
-  const INIT_ORDER = ['bio', 'game', 'telemetry', 'audio', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'privacy', 'today', 'dashboard'];
+  const INIT_ORDER = ['bio', 'game', 'telemetry', 'audio', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'privacy', 'month', 'today', 'dashboard'];
   // Вкладки нижней панели на телефоне; остальные разделы — в листе «Ещё»
-  const TABS = ['today', 'bio', 'games', 'journal'];
+  const TABS = ['today', 'month', 'games', 'journal'];
   const PHONE = '(max-width: 1023.98px)';
 
   const app = { current: null, VIEWS };
@@ -206,6 +206,7 @@
         if (e.code === 'KeyB') { e.preventDefault(); NF.focus.toggleBlackout(); }
         if (e.code === 'KeyG') { e.preventDefault(); app.go('games'); }
         if (e.code === 'KeyT') { e.preventDefault(); app.go('today'); }
+        if (e.code === 'KeyM') { e.preventDefault(); app.go('month'); }
         if (e.code === 'KeyL' && NF.store.isEncrypted()) { e.preventDefault(); NF.privacy.lockNow(); }
       }
     });
