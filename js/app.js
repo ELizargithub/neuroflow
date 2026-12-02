@@ -11,10 +11,10 @@
   // Какие модули «оживают» при показе вида
   const HOOKS = {
     dashboard: ['dashboard'], bio: ['bio'], telemetry: ['telemetry'], focus: ['focus', 'audio'],
-    notebook: ['notebook'], feynman: ['feynman'], mindmap: ['mindmap'], recovery: ['recovery', 'game'],
+    notebook: ['notebook'], feynman: ['feynman'], mindmap: ['mindmap'], recovery: ['recovery', 'game', 'privacy'],
     habits: ['habits'], journal: ['journal'], games: ['games']
   };
-  const INIT_ORDER = ['bio', 'game', 'telemetry', 'audio', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'dashboard'];
+  const INIT_ORDER = ['bio', 'game', 'telemetry', 'audio', 'focus', 'notebook', 'feynman', 'mindmap', 'recovery', 'habits', 'journal', 'games', 'privacy', 'dashboard'];
 
   const app = { current: null, VIEWS };
 
@@ -170,6 +170,7 @@
       if (VIEWS.includes(v) && v !== app.current) app.go(v, { noHash: true });
     });
     document.addEventListener('keydown', e => {
+      if (NF.privacy && NF.privacy.isLocked()) return;   // под замком горячие клавиши не работают
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         // e.code — физическая клавиша, а не символ: на Mac Option+1 печатает «¡», а B в русской раскладке — «и»
         const digit = /^Digit(\d)$/.exec(e.code);
@@ -181,6 +182,7 @@
         }
         if (e.code === 'KeyB') { e.preventDefault(); NF.focus.toggleBlackout(); }
         if (e.code === 'KeyG') { e.preventDefault(); app.go('games'); }
+        if (e.code === 'KeyL' && NF.store.isEncrypted()) { e.preventDefault(); NF.privacy.lockNow(); }
       }
     });
 
@@ -204,7 +206,13 @@
     }
   }
 
+  // Зашифрованные данные сначала открываются паролем, и только потом запускаются модули
+  function start() {
+    const gate = NF.privacy ? NF.privacy.gate() : Promise.resolve();
+    gate.then(boot);
+  }
+
   NF.app = app;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })(window.NF);

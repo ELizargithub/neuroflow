@@ -14,3 +14,6 @@ neuroflow-journal-*.md
 .env
 .env.*
 .claude/settings.local.json
+
+# Ключ восстановления шифрования: хранить отдельно и никогда не коммитить
+neuroflow-recovery-key*.txt

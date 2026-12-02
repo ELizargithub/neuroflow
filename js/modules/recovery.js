@@ -239,18 +239,24 @@
      Данные
      =================================================================== */
   function initData() {
-    U.byId('data-export').addEventListener('click', () => {
-      U.download(`neuroflow-backup-${U.todayKey()}.json`, NF.store.exportJSON(), 'application/json;charset=utf-8');
-      U.toast('Резервная копия сохранена. Аудио дневника в неё не входит — оно хранится в браузере.', { type: 'good', icon: '💾' });
+    // При включённом шифровании копия тоже зашифрована: её открывает пароль, действовавший при создании, или ключ восстановления
+    U.byId('data-export').addEventListener('click', async () => {
+      try {
+        const text = await NF.store.exportBackup();
+        U.download(`neuroflow-backup-${U.todayKey()}.json`, text, 'application/json;charset=utf-8');
+        U.toast(NF.store.isEncrypted()
+          ? 'Зашифрованная копия сохранена. Открыть её можно нынешним паролем или ключом восстановления. Аудио дневника в неё не входит.'
+          : 'Резервная копия сохранена. Она не зашифрована, храните её в надёжном месте. Аудио дневника в неё не входит.', { type: 'good', icon: '💾', timeout: 8000 });
+      } catch (err) { U.toast('Не удалось создать копию: ' + err.message, { type: 'bad' }); }
     });
     U.byId('data-import').addEventListener('change', e => {
       const f = e.target.files[0];
       e.target.value = '';
       if (!f) return;
       const fr = new FileReader();
-      fr.onload = () => {
+      fr.onload = async () => {
         try {
-          NF.store.importObject(JSON.parse(String(fr.result)));
+          if (!(await NF.privacy.importBackup(JSON.parse(String(fr.result))))) return;
           U.toast('Данные импортированы — перезагружаю интерфейс…', { type: 'good' });
           setTimeout(() => location.reload(), 900);
         } catch (err) { U.toast('Не удалось импортировать: ' + err.message, { type: 'bad' }); }
@@ -258,23 +264,27 @@
       fr.readAsText(f, 'utf-8');
     });
     U.byId('data-reset').addEventListener('click', () => {
-      if (!window.confirm('Удалить все данные NeuroFlow в этом браузере (сон и отметки самочувствия, карточки, привычки, записи и аудио дневника, достижения, настройки)? Действие необратимо.')) return;
+      if (!window.confirm('Удалить все данные NeuroFlow в этом браузере (сон и отметки самочувствия, карточки, привычки, записи и аудио дневника, достижения, настройки, а также пароль шифрования)? Действие необратимо.')) return;
       NF.store.reset();
       const done = () => location.reload();
       if (NF.idb) NF.idb.clear().then(done, done); else done();
     });
     U.byId('data-sync-save').addEventListener('click', async () => {
-      try { await NF.api.post('state', NF.store.s, 15000); U.toast('Состояние сохранено в backend/data/state.json.', { type: 'good', icon: '🗄️' }); }
-      catch (err) { U.toast('Бэкенд не ответил: ' + err.message, { type: 'bad' }); }
+      try {
+        await NF.api.post('state', JSON.parse(await NF.store.exportBackup()), 15000);
+        U.toast(NF.store.isEncrypted() ? 'Зашифрованная копия сохранена в backend/data/state.json.' : 'Состояние сохранено в backend/data/state.json (без шифрования).', { type: 'good', icon: '🗄️' });
+      } catch (err) { U.toast('Бэкенд не ответил: ' + err.message, { type: 'bad' }); }
     });
     U.byId('data-sync-load').addEventListener('click', async () => {
+      let r;
+      try { r = await NF.api.get('state'); }
+      catch (err) { U.toast('Бэкенд не ответил: ' + err.message, { type: 'bad' }); return; }
+      if (!r || !r.state) { U.toast('На диске ещё нет сохранённого состояния.', { type: 'warn' }); return; }
       try {
-        const r = await NF.api.get('state');
-        if (!r || !r.state) { U.toast('На диске ещё нет сохранённого состояния.', { type: 'warn' }); return; }
-        NF.store.importObject(r.state);
+        if (!(await NF.privacy.importBackup(r.state))) return;
         U.toast('Состояние загружено с диска — перезагружаю…', { type: 'good' });
         setTimeout(() => location.reload(), 900);
-      } catch (err) { U.toast('Бэкенд не ответил: ' + err.message, { type: 'bad' }); }
+      } catch (err) { U.toast('Не удалось загрузить: ' + err.message, { type: 'bad' }); }
     });
     NF.bus.on('api:status', a => {
       U.byId('data-sync-save').classList.toggle('hidden', !a.online);
